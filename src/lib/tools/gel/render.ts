@@ -2,6 +2,21 @@
 import type { FigureItem, FigureLayout, TextStyle } from './figure';
 import type { GelProject } from './types';
 import { createCanvas } from '$lib/tools/shared/canvas';
+import { baselineFromBottom, baselineFromMiddle, baselineFromTop } from '$lib/tools/shared/textBaseline';
+
+/** SVG baseline matching the canvas `textBaseline` anchor of the style. */
+function svgBaselineY(style: TextStyle, y: number): number {
+  switch (style.baseline) {
+    case 'top':
+      return baselineFromTop(y, style.size);
+    case 'middle':
+      return baselineFromMiddle(y, style.size);
+    case 'bottom':
+      return baselineFromBottom(y, style.size);
+    default:
+      return y;
+  }
+}
 
 function withText(ctx: CanvasRenderingContext2D, style: TextStyle) {
   ctx.font = `${style.italic ? 'italic ' : ''}${style.bold ? 'bold ' : ''}${style.size}px ${style.family}`;
@@ -176,7 +191,6 @@ export function figureToSvg(
       case 'text': {
         const s = item.style;
         const anchor = s.align === 'center' ? 'middle' : s.align === 'right' ? 'end' : 'start';
-        const dominant = s.baseline === 'middle' ? 'central' : s.baseline === 'top' ? 'text-before-edge' : 'auto';
         const transform = s.angle ? ` transform="rotate(${s.angle} ${item.x} ${item.y})"` : '';
         if (item.halo) {
           const approx = Math.max(4, item.text.length * s.size * 0.58);
@@ -185,7 +199,7 @@ export function figureToSvg(
           out.push(`<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${approx.toFixed(2)}" height="${(s.size * 1.35).toFixed(2)}" fill="#ffffff" opacity="0.82"${transform}/>`);
         }
         out.push(
-          `<text x="${item.x.toFixed(2)}" y="${item.y.toFixed(2)}" font-family="${esc(s.family)}" font-size="${s.size}" font-weight="${s.bold ? 'bold' : 'normal'}" font-style="${s.italic ? 'italic' : 'normal'}" fill="${s.color}" text-anchor="${anchor}" dominant-baseline="${dominant}"${transform}>${esc(item.text)}</text>`,
+          `<text x="${item.x.toFixed(2)}" y="${svgBaselineY(s, item.y).toFixed(2)}" font-family="${esc(s.family)}" font-size="${s.size}" font-weight="${s.bold ? 'bold' : 'normal'}" font-style="${s.italic ? 'italic' : 'normal'}" fill="${s.color}" text-anchor="${anchor}"${transform}>${esc(item.text)}</text>`,
         );
         break;
       }

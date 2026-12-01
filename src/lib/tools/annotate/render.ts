@@ -17,6 +17,7 @@ import {
   type Point,
 } from './layout';
 import type { PanelArt } from './decode';
+import { baselineFromBottom, baselineFromTop } from '$lib/tools/shared/textBaseline';
 
 export type ArtResolver = (panel: Panel) => PanelArt | null;
 
@@ -631,11 +632,10 @@ function svgAnnotation(
         out.push(
           `<text ${svgAttrs({
             x: svgNumber(ann.x),
-            y: svgNumber(ann.y + index * lineHeight),
+            y: svgNumber(baselineFromTop(ann.y, meta.fontPx) + index * lineHeight),
             'font-family': family,
             'font-size': svgNumber(meta.fontPx),
             fill: ann.color,
-            'dominant-baseline': 'text-before-edge',
           })}>${esc(line)}</text>`,
         );
       });
@@ -683,7 +683,7 @@ function svgAnnotation(
         out.push(
           `<text ${svgAttrs({
             x: svgNumber(bar.x + bar.length / 2),
-            y: svgNumber(bar.y - thickness / 2 - 2),
+            y: svgNumber(baselineFromBottom(bar.y - thickness / 2 - 2, bar.fontPx)),
             'font-family': family,
             'font-size': svgNumber(bar.fontPx),
             fill: ann.color,
@@ -723,13 +723,16 @@ export function figureToSvg(
     out.push(
       `<text ${svgAttrs({
         x: svgNumber(label.x),
-        y: svgNumber(label.y),
+        y: svgNumber(
+          label.baseline === 'top'
+            ? baselineFromTop(label.y, label.fontPx)
+            : baselineFromBottom(label.y, label.fontPx),
+        ),
         'font-family': project.layout.fontFamily,
         'font-size': svgNumber(label.fontPx),
         'font-weight': 'bold',
         fill: project.layout.labelColor,
         'text-anchor': label.align === 'left' ? 'start' : label.align === 'right' ? 'end' : 'middle',
-        'dominant-baseline': label.baseline === 'top' ? 'text-before-edge' : 'text-after-edge',
         'paint-order': 'stroke',
         stroke: '#ffffff',
         'stroke-width': Math.max(2, label.fontPx * 0.18),
