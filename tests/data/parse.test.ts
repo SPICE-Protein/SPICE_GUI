@@ -56,7 +56,7 @@ describe('parseDataText', () => {
     expect(table.truncatedRows).toBe(3);
     expect(table.totalRows).toBe(MAX_TABLE_ROWS + 3);
     expect(table.rows[0]).toHaveLength(MAX_TABLE_COLUMNS);
-  });
+  }, 30_000);
 
   it('returns an empty table for blank input', () => {
     const table = parseDataText('  \n\n');

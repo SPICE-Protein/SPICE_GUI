@@ -66,14 +66,17 @@ noisy_float = "0.2"
 anofox-statistics = "0.10"
 anofox-regression = "0.12"
 lmfit = "0.4"
-kmeans = "2"
-# kmeans 2.0.2 depends on rand 0.8 (its `RngCore` bound), so the seeded RNG
-# handed to `KMeansConfig` must be rand 0.8. Unlock when kmeans moves to rand 0.9.
-rand = "0.8"
+rand = "0.10"
 tukey_test = "0.2"
 kodama = "0.3"
 rune-ml-metrics = "0.1"
 kernel-density-estimation = "0.2.0"
+anofox-ml-cluster = "0.7"
+anofox-ml-core = "0.7"
+# `anofox-ml-cluster` is built on ndarray 0.16 while ndarray-stats 0.7 needs
+# 0.17, so the clustering input matrix uses the aliased crate. Drop the alias
+# once the anofox-ml release moves to ndarray 0.17.
+ndarray016 = { version = "0.16", package = "ndarray" }
 
 # Cargo patches do NOT propagate from a dependency's manifest — they only apply
 # from the root crate. spice_engine's own Cargo.toml declares these patches; we

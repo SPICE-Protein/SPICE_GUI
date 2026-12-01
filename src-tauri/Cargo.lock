@@ -29,15 +29,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "aligned-vec"
-version = "0.6.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dc890384c8602f339876ded803c97ad529f3842aba97f6392b3dba0dd171769b"
-dependencies = [
- "equator 0.4.2",
-]
-
-[[package]]
 name = "alloc-no-stdlib"
 version = "2.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -68,6 +59,145 @@ dependencies = [
 ]
 
 [[package]]
+name = "anofox-ml-cluster"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0d23ad3a81a36b9e6cee5a048a1eb40ed3dd8e9aebc982b01ca271c132a2a714"
+dependencies = [
+ "anofox-ml-core",
+ "anofox-ml-manifold",
+ "anofox-ml-neighbors",
+ "anofox-ml-preprocessing",
+ "faer",
+ "ndarray 0.16.1",
+ "num-traits",
+ "rand 0.8.7",
+ "rayon",
+ "serde",
+]
+
+[[package]]
+name = "anofox-ml-core"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a23643bb44342a970d8247829040cb56f61d8bc49ec51a91c72a51358b7a51b2"
+dependencies = [
+ "bincode 1.3.3",
+ "ndarray 0.16.1",
+ "num-traits",
+ "rand 0.8.7",
+ "rayon",
+ "rmp-serde",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.20",
+ "zstd",
+]
+
+[[package]]
+name = "anofox-ml-discriminant"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f7608cfd344bd29214e3c9e2279381897b715688d7df6007738af922bf7b885f"
+dependencies = [
+ "anofox-ml-core",
+ "faer",
+ "ndarray 0.16.1",
+ "num-traits",
+ "serde",
+]
+
+[[package]]
+name = "anofox-ml-manifold"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4cdd161959c003c200d44d78d99f4eb8116de92e3b777c7c9265f135542de1a3"
+dependencies = [
+ "anofox-ml-core",
+ "anofox-ml-neighbors",
+ "anofox-ml-regression",
+ "faer",
+ "ndarray 0.16.1",
+ "rand 0.8.7",
+ "rayon",
+ "serde",
+]
+
+[[package]]
+name = "anofox-ml-metrics"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ccf60fec554a48b326b7e7d96c097b80139ca49a2439ebf19738877841243ac2"
+dependencies = [
+ "anofox-ml-core",
+ "ndarray 0.16.1",
+ "num-traits",
+]
+
+[[package]]
+name = "anofox-ml-neighbors"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "099678c2c792cb9951dc76524fea9dbf9efd216ce775504f9e5dc1b0c4a3e114"
+dependencies = [
+ "anofox-ml-core",
+ "anofox-ml-discriminant",
+ "anofox-ml-preprocessing",
+ "ndarray 0.16.1",
+ "num-traits",
+ "rand 0.8.7",
+ "rayon",
+ "serde",
+]
+
+[[package]]
+name = "anofox-ml-preprocessing"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9beefeffe3e17b2bc7901308862a221aa12f59977a2ca317515004ee8c01efce"
+dependencies = [
+ "anofox-ml-core",
+ "anofox-ml-regression",
+ "anofox-regression",
+ "faer",
+ "ndarray 0.16.1",
+ "num-traits",
+ "rand 0.8.7",
+ "rayon",
+ "serde",
+]
+
+[[package]]
+name = "anofox-ml-regression"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a89430dc0905bad0dd62a4d65619386c78fe196821897bc81bfc96b383f89737"
+dependencies = [
+ "anofox-ml-core",
+ "anofox-ml-metrics",
+ "anofox-ml-svm",
+ "anofox-regression",
+ "faer",
+ "ndarray 0.16.1",
+ "rand 0.8.7",
+ "serde",
+]
+
+[[package]]
+name = "anofox-ml-svm"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5908b33358bb2eb51e435da06169f2e09b91e74991cf87104994f0f39a4979b3"
+dependencies = [
+ "anofox-ml-core",
+ "ndarray 0.16.1",
+ "num-traits",
+ "rand 0.8.7",
+ "rayon",
+ "serde",
+]
+
+[[package]]
 name = "anofox-regression"
 version = "0.12.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -76,6 +206,7 @@ dependencies = [
  "basin",
  "faer",
  "getrandom 0.3.4",
+ "serde",
  "statrs 0.18.0",
  "thiserror 2.0.20",
 ]
@@ -364,6 +495,15 @@ dependencies = [
 
 [[package]]
 name = "bincode"
+version = "1.3.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b1f45e9417d87227c7a56d22e471c6206462cba514c7590c09aff4cf6d1ddcad"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "bincode"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "36eaf5d7b090263e8150820482d5d93cd964a81e4019913c972f4edcc6edb740"
@@ -403,7 +543,7 @@ dependencies = [
  "itertools 0.15.0",
  "itertools-num",
  "multimap",
- "ndarray",
+ "ndarray 0.17.2",
  "newtype_derive",
  "num-integer",
  "num-traits",
@@ -949,7 +1089,7 @@ dependencies = [
  "bitflags 2.13.1",
  "core-foundation",
  "core-graphics-types",
- "foreign-types 0.6.0",
+ "foreign-types 0.5.0",
  "libc",
 ]
 
@@ -1315,14 +1455,14 @@ dependencies = [
 
 [[package]]
 name = "dirs-sys"
-version = "0.6.0"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e01a3366d27ee9890022452ee61b2b63a67e6f13f58900b651ff5665f0bb1fab"
 dependencies = [
  "libc",
  "option-ext",
  "redox_users",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -1503,7 +1643,7 @@ version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a1e6a265c649f3f5979b601d26f1d05ada116434c87741c9493cb56218f76cbc"
 dependencies = [
- "heck 0.6.0",
+ "heck 0.5.0",
  "proc-macro2 1.0.107",
  "quote 1.0.47",
  "syn 2.0.119",
@@ -1614,7 +1754,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -1805,7 +1945,7 @@ dependencies = [
 
 [[package]]
 name = "foreign-types"
-version = "0.6.0"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d737d9aa519fb7b749cbc3b962edcf310a8dd1f4b67c91c4f83975dbdd17d965"
 dependencies = [
@@ -2384,7 +2524,7 @@ dependencies = [
  "gobject-sys 0.21.5",
  "libc",
  "system-deps 7.0.8",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2565,7 +2705,7 @@ version = "0.21.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf59b675301228a696fe01c3073974643365080a76cc3ed5bc2cbc466ad87f17"
 dependencies = [
- "heck 0.6.0",
+ "heck 0.5.0",
  "proc-macro-crate 3.5.0",
  "proc-macro2 1.0.107",
  "quote 1.0.47",
@@ -2729,7 +2869,7 @@ checksum = "95505c38b4572b2d910cecb0281560f54b440a19336cbbcb27bf6ce6adc6f5a8"
 
 [[package]]
 name = "heck"
-version = "0.6.0"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
@@ -2910,7 +3050,7 @@ dependencies = [
 
 [[package]]
 name = "ico"
-version = "0.6.0"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3e795dff5605e0f04bff85ca41b51a96b83e80b281e96231bcaaf1ac35103371"
 dependencies = [
@@ -3413,19 +3553,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "kmeans"
-version = "2.0.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7385c79dde3277c0ce751fc29530a321c08e4f2461297db95546fb55b29efd6b"
-dependencies = [
- "aligned-vec",
- "num",
- "num-traits",
- "rand 0.8.7",
- "rayon",
-]
-
-[[package]]
 name = "kodama"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3537,7 +3664,7 @@ version = "1.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "54862356f5aefd08c1280144613f13c3b71a6320f2c069555d4d16670c2ff7f3"
 dependencies = [
- "bincode",
+ "bincode 2.0.1",
  "num-traits",
  "paste",
  "rand 0.10.2",
@@ -3834,7 +3961,7 @@ dependencies = [
  "png 0.18.1",
  "serde",
  "thiserror 2.0.20",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -3852,7 +3979,7 @@ version = "0.3.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bf955a0e0a65d0c5263dfb3aa9e36254ee8d1dc5a0923835ebc1fcf43f04e5b0"
 dependencies = [
- "bincode",
+ "bincode 2.0.1",
  "num_enum",
 ]
 
@@ -4053,6 +4180,22 @@ dependencies = [
 
 [[package]]
 name = "ndarray"
+version = "0.16.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "882ed72dce9365842bf196bdeedf5055305f11fc8c03dee7bb0194a6cad34841"
+dependencies = [
+ "matrixmultiply",
+ "num-complex",
+ "num-integer",
+ "num-traits",
+ "portable-atomic",
+ "portable-atomic-util",
+ "rawpointer",
+ "serde",
+]
+
+[[package]]
+name = "ndarray"
 version = "0.17.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "520080814a7a6b4a6e9070823bb24b4531daac8c4627e08ba5de8c5ef2f2752d"
@@ -4074,7 +4217,7 @@ checksum = "9b6e54a8b65764f71827a90ca1d56965ec0c67f069f996477bd493402a901d1f"
 dependencies = [
  "indexmap 2.14.0",
  "itertools 0.13.0",
- "ndarray",
+ "ndarray 0.17.2",
  "noisy_float",
  "num-integer",
  "num-traits",
@@ -4189,7 +4332,6 @@ version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "35bd024e8b2ff75562e5f34e7f4905839deb4b22955ef5e73d2fea1b9813cb23"
 dependencies = [
- "num-bigint",
  "num-complex",
  "num-integer",
  "num-iter",
@@ -4642,7 +4784,7 @@ version = "2.0.0-rc.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4336a1e2b38848325241c72889086886004e589b7c74f335e60a8e8db5138a0b"
 dependencies = [
- "ndarray",
+ "ndarray 0.17.2",
  "ort-sys",
  "smallvec",
  "tracing",
@@ -5146,7 +5288,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -5542,6 +5684,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "rmp"
+version = "0.8.15"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4ba8be72d372b2c9b35542551678538b562e7cf86c3315773cae48dfbfe7790c"
+dependencies = [
+ "num-traits",
+]
+
+[[package]]
+name = "rmp-serde"
+version = "1.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "72f81bee8c8ef9b577d1681a70ebbc962c232461e397b22c208c43c04b67a155"
+dependencies = [
+ "rmp",
+ "serde",
+]
+
+[[package]]
 name = "rune-ml-core"
 version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5608,7 +5769,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -6174,7 +6335,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c3d1e2c7f27f8d4cb10542a02c49005dbd6e93095799d6f3be745fae9f8fedd4"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -6212,7 +6373,7 @@ dependencies = [
 
 [[package]]
 name = "soup3"
-version = "0.6.0"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "471f924a40f31251afc77450e781cb26d55c0b650842efafc9c6cbd2f7cc4f9f"
 dependencies = [
@@ -6225,7 +6386,7 @@ dependencies = [
 
 [[package]]
 name = "soup3-sys"
-version = "0.6.0"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7ebe8950a680a12f24f15ebe1bf70db7af98ad242d9db43596ad3108aab86c27"
 dependencies = [
@@ -6241,7 +6402,7 @@ name = "spice_engine"
 version = "1.3.11"
 source = "git+https://github.com/SPICE-Protein/spice_engine.git#b387edc4b4350ee41c0b7657c6ac5f2047c36201"
 dependencies = [
- "bincode",
+ "bincode 2.0.1",
  "bio_apis",
  "bio_files",
  "candle-core",
@@ -6268,6 +6429,8 @@ dependencies = [
 name = "spice_gui"
 version = "0.6.0"
 dependencies = [
+ "anofox-ml-cluster",
+ "anofox-ml-core",
  "anofox-regression",
  "anofox-statistics",
  "base64 0.22.1",
@@ -6276,17 +6439,17 @@ dependencies = [
  "image",
  "imageproc",
  "kernel-density-estimation",
- "kmeans",
  "kodama",
  "libmsa",
  "lmfit",
  "mafft",
  "na_seq",
- "ndarray",
+ "ndarray 0.16.1",
+ "ndarray 0.17.2",
  "ndarray-stats",
  "noisy_float",
  "ort",
- "rand 0.8.7",
+ "rand 0.10.2",
  "regex",
  "reqwest 0.12.28",
  "rune-ml-metrics",
@@ -6386,7 +6549,7 @@ version = "0.26.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4c6bee85a5a24955dc440386795aa378cd9cf82acd5f764469152d2270e581be"
 dependencies = [
- "heck 0.6.0",
+ "heck 0.5.0",
  "proc-macro2 1.0.107",
  "quote 1.0.47",
  "rustversion",
@@ -6399,7 +6562,7 @@ version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ab85eea0270ee17587ed4156089e10b9e6880ee688791d45a905f5b1ca36f664"
 dependencies = [
- "heck 0.6.0",
+ "heck 0.5.0",
  "proc-macro2 1.0.107",
  "quote 1.0.47",
  "syn 2.0.119",
@@ -6507,7 +6670,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a3e535eb8dded36d55ec13eddacd30dec501792ff23a0b1682c38601b8cf2349"
 dependencies = [
  "cfg-expr 0.15.8",
- "heck 0.6.0",
+ "heck 0.5.0",
  "pkg-config",
  "toml 0.8.2",
  "version-compare",
@@ -6520,7 +6683,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "396a35feb67335377e0251fcbc1092fc85c484bd4e3a7a54319399da127796e7"
 dependencies = [
  "cfg-expr 0.20.10",
- "heck 0.6.0",
+ "heck 0.5.0",
  "pkg-config",
  "toml 1.1.4+spec-1.1.0",
  "version-compare",
@@ -6604,7 +6767,7 @@ dependencies = [
  "getrandom 0.3.4",
  "glob",
  "gtk",
- "heck 0.6.0",
+ "heck 0.5.0",
  "http",
  "jni 0.21.1",
  "libc",
@@ -6650,7 +6813,7 @@ dependencies = [
  "cargo_toml",
  "dirs",
  "glob",
- "heck 0.6.0",
+ "heck 0.5.0",
  "json-patch",
  "schemars 0.8.22",
  "semver 1.0.28",
@@ -6694,7 +6857,7 @@ version = "2.6.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e8b394794f399a421811d06966343e7933fcae92d59f5180b9388d1174497a45"
 dependencies = [
- "heck 0.6.0",
+ "heck 0.5.0",
  "proc-macro2 1.0.107",
  "quote 1.0.47",
  "syn 2.0.119",
@@ -6971,7 +7134,7 @@ dependencies = [
  "getrandom 0.4.3",
  "once_cell",
  "rustix",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -7355,7 +7518,7 @@ dependencies = [
  "png 0.18.1",
  "serde",
  "thiserror 2.0.20",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -7402,7 +7565,7 @@ checksum = "f2f6fb2847f6742cd76af783a2a2c49e9375d0a111c7bef6f71cd9e738c72d6e"
 dependencies = [
  "memoffset",
  "tempfile",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -7708,7 +7871,7 @@ dependencies = [
 
 [[package]]
 name = "wasm-streams"
-version = "0.6.0"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9d1ec4f6517c9e11ae630e200b2b65d193279042e28edd4a2cda233e46670bbb"
 dependencies = [
@@ -7930,7 +8093,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]

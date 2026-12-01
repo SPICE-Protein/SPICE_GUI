@@ -4,8 +4,9 @@
 // ANOVA (one-way, two-way, repeated measures), post-hoc procedures, correlation,
 // ROC/AUC and bootstrapping from `anofox-statistics`; OLS, logistic, mixed
 // models, Kaplan–Meier and Cox from `anofox-regression`; Games–Howell and
-// Dunnett from `tukey_test`; curve fits from `lmfit`; k-means from `kmeans`;
-// the dendrogram from `kodama`; silhouette and accuracy from `rune-ml-metrics`.
+// Dunnett from `tukey_test`; curve fits from `lmfit`; k-means from
+// `anofox-ml-cluster` (sklearn's Lloyd, k-means++ seeding); the dendrogram from
+// `kodama`; silhouette and accuracy from `rune-ml-metrics`.
 // `statrs` supplies the distributions used for critical values and the few
 // quantities that have no crate (Scheffé's F reference, the BIC Bayes factor),
 // and `ndarray-stats` the descriptive statistics.
@@ -15,6 +16,8 @@
 
 use std::cmp::Ordering;
 
+use anofox_ml_cluster::{KMeans, KMeansInit};
+use anofox_ml_core::FitUnsupervised;
 use anofox_regression::faer::{Col, Mat};
 use anofox_regression::prelude::*;
 use anofox_regression::survival::cox::{coxph, CoxInput, CoxOptions};
@@ -27,7 +30,6 @@ use anofox_statistics::{
 use kernel_density_estimation::prelude::{
     KernelDensityEstimator, Normal as KernelNormal, Scott, UnivariateKDE,
 };
-use kmeans::{EuclideanDistance, KMeans, KMeansConfig};
 use lmfit::Curve;
 use ndarray::Array1;
 use ndarray_stats::interpolate::Linear;
@@ -636,8 +638,8 @@ pub struct AnalyzeResult {
 //
 // Every distribution used for a p-value or critical value comes from `statrs`.
 // The test statistics themselves come from `anofox-statistics`,
-// `anofox-regression`, `tukey_test`, `lmfit`, `kmeans`, `kodama` and
-// `rune-ml-metrics`; this module only shapes their output for the UI.
+// `anofox-regression`, `anofox-ml-cluster`, `tukey_test`, `lmfit`, `kodama`
+// and `rune-ml-metrics`; this module only shapes their output for the UI.
 
 fn finite_or_none(value: f64) -> Option<f64> {
     if value.is_finite() {
@@ -3150,18 +3152,21 @@ fn cluster_result(input: &MatrixInput, alpha: f64, warnings: &mut Vec<String>) -
     }
     let flat: Vec<f64> = rows.iter().flatten().copied().collect();
     let k = input.clusters.clamp(2, (n - 1).min(10));
-    let kmeans: KMeans<f64, 8, _> = KMeans::new(&flat, n, width, EuclideanDistance);
-    let config = KMeansConfig::build()
-        .random_generator(StdRng::seed_from_u64(7))
-        .build();
-    let state = kmeans.kmeans_lloyd(k, 200, KMeans::init_kmeanplusplus, &config);
-    let centroids: Vec<Vec<f64>> = state
-        .centroids
-        .to_vec()
-        .chunks(width)
+    let model = KMeans::new(k)
+        .with_seed(7)
+        .with_max_iter(200)
+        .with_init(KMeansInit::KMeansPlusPlus);
+    // `anofox-ml-cluster` is built on ndarray 0.16 while the descriptive
+    // statistics use 0.17, so the matrix is built with the aliased crate.
+    let data = ndarray016::Array2::from_shape_vec((n, width), flat).ok()?;
+    let fitted = FitUnsupervised::<f64>::fit(&model, &data).ok()?;
+    let centroids: Vec<Vec<f64>> = fitted
+        .centroids()
+        .rows()
+        .into_iter()
         .map(|row| row.to_vec())
         .collect();
-    let assignments = state.assignments.clone();
+    let assignments: Vec<usize> = fitted.labels().iter().map(|label| *label as usize).collect();
 
     let silhouette = {
         let indices = subsample_indices(n, 5_000);
@@ -3217,7 +3222,7 @@ fn cluster_result(input: &MatrixInput, alpha: f64, warnings: &mut Vec<String>) -
         assignments,
         labels: input.labels.clone(),
         silhouette,
-        within: state.distsum,
+        within: fitted.inertia(),
         dendrogram,
     })
 }
