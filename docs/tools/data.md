@@ -73,7 +73,7 @@ Bar, box, violin, raincloud, strip, and dot show group means or distributions wi
 
 `Significance brackets` draws the pairwise comparisons above bar, box, violin, raincloud, strip, and dot charts: only significant pairs, all pairs, or none, labelled with stars, p values, or both. Non-significant pairs are hidden unless `Show non-significant` is on.
 
-`Palette` selects the group colours: Nature (NPG), Lancet, JAMA, NEJM, AAAS, Okabe–Ito, ColorBrewer Set 1 and Dark 2, grayscale, or viridis. Per-group overrides are stored in the project.
+`Palette` selects the group colours: Nature (NPG), Lancet, JAMA, NEJM, AAAS, Okabe–Ito, ColorBrewer Set 1 and Dark 2, grayscale, or viridis. Per-group overrides are stored in the project, and `Series styles` sets a colour, marker, and line width per series. `Legend` places the legend on the right, along the top or bottom inside the plot, or hides it.
 
 Charts are drawn at 900 × 480 as a self-contained SVG with inline styling, so an export looks the same outside the app.
 
@@ -83,7 +83,10 @@ Charts are drawn at 900 × 480 as a self-contained SVG with inline styling, so a
 - `PNG 300 dpi` rasterises it at print resolution with a pHYs metadata chunk.
 - `Statistics CSV` writes descriptive statistics, tests, pairwise comparisons, correlation, regression, and the model tables.
 - `All charts (ZIP)` writes every chart the current mapping can populate as SVG, plus the statistics CSV, into one archive behind a single save dialog.
+- `Copy figure` puts a 300 dpi PNG on the clipboard.
 - `Send to Figure Studio` places a 192 dpi PNG as an image node in Figure Studio.
+- `Save .spicedata` writes the standalone binary document described below.
+- `Open .spicedata` reads one back; a `.spicedata` file opened from the operating system lands in the same place through the file association.
 - `Project JSON` writes the editable document, which `Import JSON` reads back.
 
 ## 7. Projects
@@ -112,3 +115,25 @@ cargo run --release --bin spice-stats -- \
 `--mode long|wide|paired` selects the layout; `--value`, `--group`, `--x`, `--a`, and `--b` take a 0-based index or a header name; `--value` accepts a comma-separated list in wide mode and defaults to every numeric column. `--alpha`, `--correction`, `--posthoc`, `--control`, `--exact`, `--permutations`, and `--bayes` map one-to-one to the panel. Results print as one JSON document per table, or land as one file per table with `--out <dir>`. The command accepts CSV, TSV, and semicolon files with quoted fields, CRLF, a byte-order mark, and missing markers.
 
 Charts are handed to Figure Studio as image nodes.
+
+## 10. Standalone documents (.spicedata)
+
+`.spicedata` is a binary document owned by Data Studio; `.spiceproj` is the project container and stays separate. The file starts with the magic `SPDB`, a format version, and a flags byte. The JSON header carries the title, caption, source, mapping, chart and test settings, the node graph, revisions, and the audit trail; the table rows follow as length-prefixed UTF-8 cells, so the original cell text is preserved exactly instead of being re-parsed as floats. When compression makes the file smaller the payload is gzip-deflated (flag bit 0), and both stored and uncompressed lengths are recorded. Older JSON and gzip-JSON project files still open through `Open .spicedata` and `Import JSON`.
+
+The build registers the extension with the operating system, so double-clicking a `.spicedata` file opens Data Studio with the document loaded.
+
+## 11. Node graph
+
+The `Graph` tab composes several operations over one table. The nodes are Source, Filter, Compute, Transform, Aggregate, Contingency, Script, Chart, and Panel.
+
+- `Source` reads the document table, optionally a subset of columns, an offset, and a row limit.
+- `Filter` keeps rows matching all or any conditions (`=`, `≠`, `>`, `≥`, `<`, `≤`, contains, does not contain, empty, non-empty, between, in list).
+- `Compute` adds or overwrites a column from an expression. Bracketed headers such as `[odd name]` handle spaces; blank or non-numeric results become missing.
+- `Transform` applies log10, ln, log2, sqrt, exp, square, absolute value, reciprocal, z-score, min–max, percent of total, or logit, overall or within a group, replacing the column or writing a new one.
+- `Aggregate` groups by one column and reports n, mean, SD, SEM, median, Q1, Q3, min, max, or sum, optionally split by a series column.
+- `Contingency` builds a two-way table and reports χ² (with optional Yates correction), Fisher's exact test for 2 × 2, McNemar when the rows are paired, Cramér's V, φ, expected counts, adjusted residuals, and odds and risk ratios with Woolf and Katz confidence intervals. The test runs in Rust.
+- `Script` runs Lua 5.4 in a worker with only base, coroutine, table, string, utf8, and math available; `io`, `os`, `package`, and `debug` are removed. The script reads `headers` and `rows`, assigns new `headers` and `rows`, and `print`s to the log. Memory is capped at 64 MB and a run is stopped after 20 seconds.
+- `Chart` maps an incoming table (long, wide, or paired), picks any of the 26 chart kinds, and carries the same design, test, legend, palette, series-style, and curve settings as the workbench.
+- `Panel` composes the figures feeding it into a grid with a chosen column count, gap, and titles.
+
+Nodes are connected by dragging between handles; Delete removes the selection. Every node shows its output — a table shape or a live thumbnail — plus its error or warnings. Execution is topological. Each node's cache key covers its configuration, its inputs' keys, and, for a source, the table hash, so an unchanged branch is served from the cache and an edit only reruns what depends on it. Chart nodes call the same Rust statistics as the workbench, so a graph chart and the Chart tab cannot disagree. A selected chart or panel can be exported as SVG or 300 dpi PNG, or sent to Figure Studio.

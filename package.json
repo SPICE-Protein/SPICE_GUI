@@ -29,6 +29,7 @@
     "@tauri-apps/plugin-dialog": "^2",
     "@tauri-apps/plugin-notification": "2.3.3",
     "@tauri-apps/plugin-opener": "^2",
+    "@xyflow/svelte": "^2.0.3",
     "lucide-svelte": "^1.0.1",
     "mermaid": "^12.3.0",
     "molstar": "^5.11.0",

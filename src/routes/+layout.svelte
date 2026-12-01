@@ -11,6 +11,7 @@
   import { aiState } from '$lib/ui/aiState.svelte.ts';
   import AiCopilot from '$lib/ui/AiCopilot.svelte';
   import SpdInspector from '$lib/spd/SpdInspector.svelte';
+  import { requestDataDocument } from '$lib/tools/data/pendingDoc';
   import 'svelte-multistyle-ui/theme.css';
   import '../lib/app.css';
 
@@ -46,6 +47,28 @@
     // VITE_WDIO_E2E=1, so release bundles never import the test plugin.
     if (import.meta.env.VITE_WDIO_E2E === '1') {
       void import('@wdio/tauri-plugin');
+    }
+
+    // A `.spicedata` opened from Finder: forward it to Data Studio and make
+    // sure that page is showing. Files opened before this listener existed
+    // are drained from the backend queue.
+    if (isTauri()) {
+      void import('@tauri-apps/api/event')
+        .then(async ({ listen }) => {
+          await listen<string[]>('document-open', (event) => {
+            const path = event.payload?.[0];
+            if (!path) return;
+            requestDataDocument(path);
+            if (!window.location.pathname.startsWith('/tools/data')) void goto('/tools/data');
+          });
+        })
+        .catch(() => {});
+      void backend.takePendingDocuments().then((result) => {
+        const path = result.data?.[0];
+        if (!path) return;
+        requestDataDocument(path);
+        if (!window.location.pathname.startsWith('/tools/data')) void goto('/tools/data');
+      });
     }
 
     applyTheme();

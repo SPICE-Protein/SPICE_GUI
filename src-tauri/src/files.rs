@@ -28,7 +28,7 @@ pub async fn save_export(
     }
 
     let picked = dialog
-        .add_filter("SPICE Formats", &["spiceg", "spicep", "spiceproj", "spicefig", "mmcif", "cif", "svg", "png", "tif", "tiff", "pdf", "pptx", "json", "md", "txt"])
+        .add_filter("SPICE Formats", &["spicedata", "spiceg", "spicep", "spiceproj", "spicefig", "mmcif", "cif", "svg", "png", "tif", "tiff", "pdf", "pptx", "json", "md", "txt"])
         .set_file_name(&default_name)
         .blocking_save_file();
 
@@ -54,6 +54,67 @@ pub async fn save_export(
         saved: true,
         path: Some(path.display().to_string()),
     })
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenOut {
+    pub name: String,
+    pub path: String,
+    pub data_b64: String,
+}
+
+const DATA_EXTENSIONS: &[&str] = &["spicedata"];
+
+fn read_open_out(path: &std::path::Path) -> Result<OpenOut, String> {
+    use base64::Engine;
+    let bytes = std::fs::read(path).map_err(|e| format!("read {}: {e}", path.display()))?;
+    let name = path
+        .file_name()
+        .and_then(|value| value.to_str())
+        .unwrap_or("data.spicedata")
+        .to_string();
+    Ok(OpenOut {
+        name,
+        path: path.display().to_string(),
+        data_b64: base64::engine::general_purpose::STANDARD.encode(bytes),
+    })
+}
+
+/// Open a `.spicedata` document through the native dialog and return its bytes.
+#[tauri::command]
+pub async fn open_data_file(app: tauri::AppHandle) -> Result<Option<OpenOut>, String> {
+    let picked = app
+        .dialog()
+        .file()
+        .add_filter("SPICE Data", DATA_EXTENSIONS)
+        .add_filter("JSON export", &["json"])
+        .blocking_pick_file();
+    let Some(fp) = picked else {
+        return Ok(None);
+    };
+    let path = match fp {
+        FilePath::Path(p) => p,
+        FilePath::Url(u) => return Err(format!("unsupported path: {u}")),
+    };
+    read_open_out(&path).map(Some)
+}
+
+/// Read a document the OS handed to the app through a file association.
+/// Drain the paths received through `RunEvent::Opened` before the webview was
+/// listening. Returns oldest first; the queue is emptied.
+#[tauri::command]
+pub fn take_pending_documents(state: tauri::State<'_, crate::PendingDocuments>) -> Vec<String> {
+    let mut pending = state
+        .0
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner());
+    std::mem::take(&mut *pending)
+}
+
+#[tauri::command]
+pub fn read_file_bytes(path: String) -> Result<OpenOut, String> {
+    read_open_out(std::path::Path::new(&path))
 }
 
 #[tauri::command]

@@ -30,6 +30,15 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "fileAssociations": [
+      {
+        "ext": ["spicedata"],
+        "name": "SPICE Data",
+        "description": "SPICE Data Studio document",
+        "mimeType": "application/x-spice-data",
+        "role": "Editor"
+      }
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

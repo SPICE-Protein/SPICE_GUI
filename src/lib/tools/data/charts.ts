@@ -9,7 +9,10 @@ import type {
   DataBracketMode,
   DataBracketStyle,
   DataChartKind,
-  DataErrorBar
+  DataErrorBar,
+  DataLegendPosition,
+  DataMarker,
+  DataSeriesStyle
 } from './types';
 import { groupColor, paletteById, samplePalette } from './palettes';
 
@@ -165,6 +168,8 @@ export interface ChartInput {
   kind: DataChartKind;
   palette?: string;
   colorOverrides?: Record<string, string>;
+  seriesStyles?: Record<string, DataSeriesStyle>;
+  legendPosition?: DataLegendPosition;
   groups: ChartGroupInput[];
   summaries: ChartSummaryInput[];
   series: ChartSeriesInput[] | null;
@@ -419,7 +424,13 @@ function drawCategoryLabels(svg: Svg, names: string[], center: (index: number) =
   });
 }
 
+function styleFor(input: ChartInput, label: string): DataSeriesStyle | undefined {
+  return input.seriesStyles?.[label];
+}
+
 function colorFor(input: ChartInput, label: string, index: number, count = 0): string {
+  const override = styleFor(input, label)?.color;
+  if (override) return override;
   return groupColor(
     { palette: input.palette ?? 'npg', colorOverrides: input.colorOverrides ?? {} },
     label,
@@ -428,14 +439,51 @@ function colorFor(input: ChartInput, label: string, index: number, count = 0): s
   );
 }
 
-function drawLegend(svg: Svg, names: string[], colors: string[]): void {
-  if (names.length < 2) return;
-  const legendX = PLOT.left + PLOT_W - 8;
+function markerFor(input: ChartInput, label: string): DataMarker {
+  return styleFor(input, label)?.marker ?? 'circle';
+}
+
+/** One point marker as inline SVG; deterministic for a given marker shape. */
+function markerMarkup(marker: DataMarker, x: number, y: number, r: number, color: string, opacity = 1): string {
+  switch (marker) {
+    case 'none':
+      return '';
+    case 'square':
+      return `<rect x="${num(x - r)}" y="${num(y - r)}" width="${num(r * 2)}" height="${num(r * 2)}" fill="${color}" fill-opacity="${opacity}"/>`;
+    case 'triangle':
+      return `<polygon points="${num(x)},${num(y - r * 1.2)} ${num(x - r * 1.1)},${num(y + r * 0.8)} ${num(x + r * 1.1)},${num(y + r * 0.8)}" fill="${color}" fill-opacity="${opacity}"/>`;
+    case 'diamond':
+      return `<polygon points="${num(x)},${num(y - r * 1.25)} ${num(x + r * 1.15)},${num(y)} ${num(x)},${num(y + r * 1.25)} ${num(x - r * 1.15)},${num(y)}" fill="${color}" fill-opacity="${opacity}"/>`;
+    default:
+      return `<circle cx="${num(x)}" cy="${num(y)}" r="${num(r)}" fill="${color}" fill-opacity="${opacity}"/>`;
+  }
+}
+
+function drawLegend(svg: Svg, names: string[], colors: string[], input?: ChartInput): void {
+  if (names.length < 2 || !names.length) return;
+  if (input && (input.showLegend === false || input.legendPosition === 'none')) return;
+  const position: DataLegendPosition = input?.legendPosition ?? 'right';
   const rows = Math.min(names.length, 10);
+  if (position === 'right') {
+    const legendX = PLOT.left + PLOT_W - 8;
+    for (let index = 0; index < rows; index += 1) {
+      const y = PLOT.top + 12 + index * 16;
+      svg.push(`<rect x="${num(legendX - 96)}" y="${num(y - 8)}" width="9" height="9" fill="${colors[index]}"/>`);
+      svg.text(legendX, y, truncate(names[index], 14), 10.5, 'end', AXIS);
+    }
+    return;
+  }
+  // Horizontal legend inside the plot: one row across the top or bottom.
+  const y = position === 'top' ? PLOT.top + 14 : PLOT.top + PLOT_H - 10;
+  let x = PLOT.left + 10;
+  const limit = PLOT.left + PLOT_W - 10;
   for (let index = 0; index < rows; index += 1) {
-    const y = PLOT.top + 12 + index * 16;
-    svg.push(`<rect x="${num(legendX - 96)}" y="${num(y - 8)}" width="9" height="9" fill="${colors[index]}"/>`);
-    svg.text(legendX, y, truncate(names[index], 14), 10.5, 'end', AXIS);
+    const label = truncate(names[index], 16);
+    const width = 14 + label.length * 6.2;
+    if (x + width > limit) break;
+    svg.push(`<rect x="${num(x)}" y="${num(y - 8)}" width="9" height="9" fill="${colors[index]}"/>`);
+    svg.text(x + 13, y, label, 10.5, 'start', AXIS);
+    x += width;
   }
 }
 
@@ -592,7 +640,7 @@ function renderDesignBars(input: ChartInput, svg: Svg, stacked: boolean): void {
       }
     });
   });
-  drawLegend(svg, factorB, factorB.map((name, b) => colorFor(input, name, b, factorB.length)));
+  drawLegend(svg, factorB, factorB.map((name, b) => colorFor(input, name, b, factorB.length)), input);
 }
 
 function renderBox(input: ChartInput, svg: Svg): void {
@@ -807,12 +855,13 @@ function renderScatter(input: ChartInput, svg: Svg, bubble = false): void {
 
   series.forEach((entry, index) => {
     const color = colorFor(input, entry.name, index, series.length);
+    const marker = markerFor(input, entry.name);
     entry.points.forEach((point) => {
       const radius = bubble ? 3 + 10 * Math.sqrt(Math.abs(point.y) / maxAbs) : (input.pointSize ?? 2.8);
-      svg.push(`<circle cx="${num(xFor(point.x))}" cy="${num(yFor(point.y))}" r="${num(radius)}" fill="${color}" fill-opacity="${bubble ? 0.45 : 0.75}"/>`);
+      svg.push(markerMarkup(marker, xFor(point.x), yFor(point.y), radius, color, bubble ? 0.45 : 0.75));
     });
   });
-  if (input.showLegend !== false) drawLegend(svg, series.map((entry) => entry.name), series.map((entry, index) => colorFor(input, entry.name, index, series.length)));
+  if (input.showLegend !== false) drawLegend(svg, series.map((entry) => entry.name), series.map((entry, index) => colorFor(input, entry.name, index, series.length)), input);
 }
 
 function renderSeriesLine(input: ChartInput, svg: Svg, area = false): void {
@@ -840,12 +889,14 @@ function renderSeriesLine(input: ChartInput, svg: Svg, area = false): void {
           `<path d="M${num(xFor(first.x))},${num(baseline)} L${num(xFor(first.x))},${num(yFor(first.y))} ${path.slice(path.indexOf('L'))} L${num(xFor(last.x))},${num(baseline)} Z" fill="${color}" fill-opacity="0.22" stroke="none"/>`
         );
       }
-      svg.push(`<path d="${path}" fill="none" stroke="${color}" stroke-width="1.8"/>`);
+      const width = styleFor(input, entry.name)?.width ?? 1.8;
+      svg.push(`<path d="${path}" fill="none" stroke="${color}" stroke-width="${num(width)}"/>`);
+      const marker = markerFor(input, entry.name);
       entry.points.forEach((point) => {
-        svg.push(`<circle cx="${num(xFor(point.x))}" cy="${num(yFor(point.y))}" r="${num(input.pointSize ?? 3)}" fill="${color}"/>`);
+        svg.push(markerMarkup(marker, xFor(point.x), yFor(point.y), input.pointSize ?? 3, color));
       });
     });
-    if (input.showLegend !== false) drawLegend(svg, series.map((entry) => entry.name), series.map((entry, index) => colorFor(input, entry.name, index, series.length)));
+    if (input.showLegend !== false) drawLegend(svg, series.map((entry) => entry.name), series.map((entry, index) => colorFor(input, entry.name, index, series.length)), input);
     return;
   }
 
@@ -900,7 +951,7 @@ function renderHistogram(input: ChartInput, svg: Svg): void {
       void bins;
     });
   });
-  if (input.showLegend !== false) drawLegend(svg, histogram.series.map((entry) => entry.name), histogram.series.map((entry, index) => colorFor(input, entry.name, index, histogram.series.length)));
+  if (input.showLegend !== false) drawLegend(svg, histogram.series.map((entry) => entry.name), histogram.series.map((entry, index) => colorFor(input, entry.name, index, histogram.series.length)), input);
 }
 
 function ecdfPoints(values: number[]): { x: number; y: number }[] {
@@ -937,7 +988,7 @@ function renderEcdf(input: ChartInput, svg: Svg): void {
     });
     svg.push(`<path d="${path.trim()}" fill="none" stroke="${color}" stroke-width="1.8"/>`);
   });
-  if (input.showLegend !== false) drawLegend(svg, curves.map((curve) => curve.name), curves.map((curve, index) => colorFor(input, curve.name, index, curves.length)));
+  if (input.showLegend !== false) drawLegend(svg, curves.map((curve) => curve.name), curves.map((curve, index) => colorFor(input, curve.name, index, curves.length)), input);
 }
 
 function renderHeatmap(input: ChartInput, svg: Svg): void {
@@ -1035,7 +1086,7 @@ function renderPie(input: ChartInput, svg: Svg, donut: boolean): void {
   });
   const legendNames = parts.map((part) => `${part.name} (${part.n})`);
   const legendColors = parts.map((part, index) => colorFor(input, part.name, index, parts.length));
-  drawLegend(svg, legendNames, legendColors);
+  drawLegend(svg, legendNames, legendColors, input);
 }
 
 function renderSurvival(input: ChartInput, svg: Svg): void {
@@ -1070,7 +1121,7 @@ function renderSurvival(input: ChartInput, svg: Svg): void {
   if (test) {
     svg.text(PLOT.left + PLOT_W - 8, PLOT.top + PLOT_H - 10, `${test.kind}: p = ${test.p < 0.001 ? '<0.001' : test.p.toFixed(3)}`, 10.5, 'end', AXIS);
   }
-  if (input.showLegend !== false) drawLegend(svg, survival.groups.map((group) => group.name), survival.groups.map((group, index) => colorFor(input, group.name, index, survival.groups.length)));
+  if (input.showLegend !== false) drawLegend(svg, survival.groups.map((group) => group.name), survival.groups.map((group, index) => colorFor(input, group.name, index, survival.groups.length)), input);
 }
 
 function renderRoc(input: ChartInput, svg: Svg): void {
@@ -1105,7 +1156,7 @@ function renderRoc(input: ChartInput, svg: Svg): void {
       colorFor(input, curve.name, 0, 1)
     );
   } else if (input.showLegend !== false) {
-    drawLegend(svg, legendNames, curves.map((curve, index) => colorFor(input, curve.name, index, curves.length)));
+    drawLegend(svg, legendNames, curves.map((curve, index) => colorFor(input, curve.name, index, curves.length)), input);
   }
 }
 
@@ -1175,7 +1226,7 @@ function renderDoseResponse(input: ChartInput, svg: Svg): void {
       }
     }
   });
-  if (input.showLegend !== false) drawLegend(svg, series.map((entry) => entry.name), series.map((entry, index) => colorFor(input, entry.name, index, series.length)));
+  if (input.showLegend !== false) drawLegend(svg, series.map((entry) => entry.name), series.map((entry, index) => colorFor(input, entry.name, index, series.length)), input);
 }
 
 function renderPcaBiplot(input: ChartInput, svg: Svg): void {

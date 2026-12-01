@@ -14,8 +14,14 @@ mod net;
 mod ai;
 mod mcp;
 pub mod datastats;
+pub mod contingency;
 
 use spice::AppState;
+
+/// Document paths opened before the webview was ready to listen. The frontend
+/// drains this once, so a double-clicked `.spicedata` is not lost at launch.
+#[derive(Default)]
+pub struct PendingDocuments(pub std::sync::Mutex<Vec<String>>);
 
 #[tauri::command]
 fn greet(name: &str) -> String {
@@ -30,14 +36,19 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .manage(AppState::new())
         .manage(biosec::BiosecState::default())
+        .manage(PendingDocuments::default())
         .invoke_handler(tauri::generate_handler![
             greet,
             // Data Studio statistics (ndarray-stats + statrs)
             datastats::data_analyze,
+            contingency::data_contingency,
             // file export (mmCIF / PNG)
             files::save_export,
             files::save_export_zip,
             files::save_file_direct,
+            files::open_data_file,
+            files::read_file_bytes,
+            files::take_pending_documents,
             // gel detection: native binarization
             gel::binarize_gel,
             // GelGenie band segmentation (downloaded ONNX model)
@@ -116,7 +127,29 @@ pub fn run() {
         .plugin(tauri_plugin_wdio::init())
         .plugin(tauri_plugin_wdio_webdriver::init());
 
-    builder
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+    let app = builder
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application");
+    app.run(|handle, event| {
+        // macOS delivers documents opened from Finder as a RunEvent; forward
+        // the paths so Data Studio can load a .spicedata the user double-clicked.
+        if let tauri::RunEvent::Opened { urls } = event {
+            use tauri::{Emitter, Manager};
+            let paths: Vec<String> = urls
+                .into_iter()
+                .filter_map(|url| url.to_file_path().ok())
+                .map(|path| path.display().to_string())
+                .collect();
+            if !paths.is_empty() {
+                if let Some(pending) = handle.try_state::<PendingDocuments>() {
+                    let mut queue = pending
+                        .0
+                        .lock()
+                        .unwrap_or_else(|poison| poison.into_inner());
+                    queue.extend(paths.iter().cloned());
+                }
+                let _ = handle.emit("document-open", paths);
+            }
+        }
+    });
 }

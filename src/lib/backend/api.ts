@@ -30,6 +30,8 @@ import type {
   BioriskHit,
   CommecStatus,
   DataAnalyzeRequest,
+  DataContingencyRequest,
+  DataContingencyResult,
   DataAnalyzeResult,
 } from './types';
 import {
@@ -583,6 +585,71 @@ export const backend = {
   },
 
   /**
+   * Data Studio: chi-square, Fisher, McNemar and effect sizes for a
+   * contingency table. Built from the table by the caller; the Rust side owns
+   * every statistic.
+   */
+  async analyzeContingency(
+    input: DataContingencyRequest
+  ): Promise<Result<DataContingencyResult | null>> {
+    if (!isTauri()) return { data: null, error: m.demoModeNoTauri() };
+    try {
+      return { data: await invoke<DataContingencyResult>('data_contingency', { input }) };
+    } catch (e: any) {
+      return { data: null, error: String(e?.message ?? e) };
+    }
+  },
+
+  /**
+   * Open a `.spicedata` document through the native dialog. Returns the raw
+   * bytes; the caller validates the container.
+   */
+  async openDataDocument(): Promise<
+    Result<{ name: string; path: string; data: Uint8Array } | null>
+  > {
+    if (!isTauri()) return { data: null, error: m.demoModeNoTauri() };
+    try {
+      const opened = await invoke<{ name: string; path: string; dataB64: string } | null>(
+        'open_data_file'
+      );
+      if (!opened) return { data: null };
+      return {
+        data: { name: opened.name, path: opened.path, data: base64ToBytesLocal(opened.dataB64) }
+      };
+    } catch (e: any) {
+      return { data: null, error: String(e?.message ?? e) };
+    }
+  },
+
+  /** Paths opened before any window was ready to listen (drained once). */
+  async takePendingDocuments(): Promise<Result<string[]>> {
+    if (!isTauri()) return { data: [] };
+    try {
+      return { data: await invoke<string[]>('take_pending_documents') };
+    } catch (e: any) {
+      return { data: [], error: String(e?.message ?? e) };
+    }
+  },
+
+  /** Read a document path the OS handed to the app (file association). */
+  async readDocument(
+    path: string
+  ): Promise<Result<{ name: string; path: string; data: Uint8Array } | null>> {
+    if (!isTauri()) return { data: null, error: m.demoModeNoTauri() };
+    try {
+      const opened = await invoke<{ name: string; path: string; dataB64: string }>(
+        'read_file_bytes',
+        { path }
+      );
+      return {
+        data: { name: opened.name, path: opened.path, data: base64ToBytesLocal(opened.dataB64) }
+      };
+    } catch (e: any) {
+      return { data: null, error: String(e?.message ?? e) };
+    }
+  },
+
+  /**
    * Directly save/overwrite a file silently (used for real-time background
    * Auto-Save). Accepts text or raw bytes (e.g. gzipped .spiceproj).
    */
@@ -1042,6 +1109,13 @@ export const backend = {
     );
   },
 };
+
+function base64ToBytesLocal(text: string): Uint8Array {
+  const binary = atob(text);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return bytes;
+}
 
 function bytesToBase64(bytes: Uint8Array): string {
   let bin = '';

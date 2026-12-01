@@ -234,6 +234,114 @@ describe('Data Studio', () => {
     expect(await (await expectTestId('data-audit')).getText()).toContain('restore');
   });
 
+  it('adds a filter node to the graph and recomputes downstream', async () => {
+    await pasteTable(
+      [
+        'condition,value',
+        'Control,1.02',
+        'Control,0.98',
+        'Controls,A',
+        'Drug A,0.71',
+        'Drug A,0.69',
+        'Drug A,0.72',
+        ''
+      ].join('\n')
+    );
+    await clickTestId('data-tab-graph');
+    await expectTestId('data-graph');
+
+    const nodeCount = () =>
+      browser.execute(
+        () => document.querySelectorAll('[data-testid="data-graph"] .svelte-flow__node').length
+      );
+    await browser.waitUntil(async () => (await nodeCount()) >= 2, {
+      timeout: 10000,
+      timeoutMsg: 'the starter graph never rendered'
+    });
+
+    await browser.execute(() => {
+      const node = document.querySelector('[data-testid="data-graph"] .gnode');
+      node?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    await expectTestId('data-graph-inspector');
+
+    await setSelectValue('data-graph-add-kind', 'filter');
+    await clickTestId('data-graph-add');
+    await browser.waitUntil(async () => (await nodeCount()) >= 3, {
+      timeout: 10000,
+      timeoutMsg: 'the filter node was not added'
+    });
+
+    await browser.waitUntil(
+      async () =>
+        (await browser.execute(
+          () => document.querySelectorAll('[data-testid="data-graph"] .gnode-shape').length
+        )) >= 2,
+      { timeout: 15000, timeoutMsg: 'the graph never produced table outputs' }
+    );
+
+    // The filter inspector edits a live condition list.
+    await expectTestId('data-graph-condition');
+  });
+
+  it('runs contingency and Lua script nodes without errors', async () => {
+    await pasteTable(
+      [
+        'condition,outcome',
+        'Control,yes',
+        'Control,no',
+        'Drug A,yes',
+        'Drug A,yes',
+        'Drug A,no',
+        'Control,yes',
+        ''
+      ].join('\n')
+    );
+    await clickTestId('data-tab-graph');
+    await expectTestId('data-graph');
+
+    const nodeCount = () =>
+      browser.execute(
+        () => document.querySelectorAll('[data-testid="data-graph"] .svelte-flow__node').length
+      );
+    const selectSource = () =>
+      browser.execute(() => {
+        const node = document.querySelector('[data-testid="data-graph"] .gnode');
+        node?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+
+    await browser.waitUntil(async () => (await nodeCount()) >= 2, {
+      timeout: 10000,
+      timeoutMsg: 'the starter graph never rendered'
+    });
+
+    await selectSource();
+    await setSelectValue('data-graph-add-kind', 'contingency');
+    await clickTestId('data-graph-add');
+    await browser.waitUntil(async () => (await nodeCount()) >= 3, { timeout: 10000 });
+    await expectTestId('data-graph-contingency');
+
+    await selectSource();
+    await setSelectValue('data-graph-add-kind', 'script');
+    await clickTestId('data-graph-add');
+    await browser.waitUntil(async () => (await nodeCount()) >= 4, { timeout: 10000 });
+
+    await browser.waitUntil(
+      async () =>
+        (await browser.execute(
+          () => document.querySelectorAll('[data-testid="data-graph"] .gnode-shape').length
+        )) >= 3,
+      { timeout: 20000, timeoutMsg: 'the script node never returned a table' }
+    );
+
+    const errors = await browser.execute(() =>
+      Array.from(document.querySelectorAll('[data-testid="data-graph"] .gnode-error'))
+        .map((node) => node.textContent)
+        .join(' | ')
+    );
+    expect(errors).toBe('');
+  });
+
   it('restores the table snapshot after a reload', async () => {
     await pasteTable();
     await browser.pause(1500);

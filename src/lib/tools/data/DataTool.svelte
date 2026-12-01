@@ -28,7 +28,7 @@
   } from './parse';
   import { autoView, inferColumns, isMissingCell, parseNumberCell } from './infer';
   import { analyzeProject, groupLabels, type DataAnalysis } from './dataset';
-  import { loadDataSnapshot, parseDataProject, saveDataSnapshot } from './storage';
+  import { loadDataSnapshot, saveDataSnapshot } from './storage';
   import {
     appendRevision,
     diffProject,
@@ -44,9 +44,17 @@
     fileBase,
     type BatchTable
   } from './export';
-  import { CHART_HEIGHT, CHART_WIDTH, renderDataChart, type ChartInput } from './charts';
+  import { CHART_HEIGHT, CHART_WIDTH, renderDataChart } from './charts';
+  import { buildAnalyzeRequest, buildChartInput, xLabelFor, yLabelFor } from './analysis';
   import { PALETTES } from './palettes';
   import { dataDocName } from './projectDoc';
+  import GraphCanvas from './GraphCanvas.svelte';
+  import GraphInspector from './GraphInspector.svelte';
+  import { DATA_FILE_EXTENSION, dataFileName, encodeDataFile, readDataFile } from './container';
+  import { createNode, incomingEdges, inputArity, nextNodeId, starterGraph } from './graph';
+  import { createGraphCache, executeGraph, type GraphContext, type GraphOutput } from './graphRun';
+  import { runTableScript } from './tableScript';
+  import { DATA_OPEN_EVENT, takePendingDataPath } from './pendingDoc';
   import {
     defaultDataProject,
     normalizeDataProject,
@@ -55,6 +63,12 @@
     type DataBracketStyle,
     type DataChartKind,
     type DataErrorBar,
+    type DataGraph,
+    type DataGraphNode,
+    type DataGraphNodeKind,
+    type DataLegendPosition,
+    type DataMarker,
+    type DataSeriesStyle,
     type DataMode,
     type DataProject,
     type DataRevision,
@@ -71,7 +85,7 @@
   let handoffLoading = $state(false);
   let saveFailed = $state(false);
   let autosaveAt = $state('');
-  let activeTab = $state<'chart' | 'stats' | 'table'>('chart');
+  let activeTab = $state<'chart' | 'stats' | 'table' | 'graph'>('chart');
   let busy = $state(false);
   let analysis = $state<DataAnalyzeResult | null>(null);
   let analysisError = $state<string | null>(null);
@@ -87,6 +101,14 @@
   let batchProgress = $state('');
   let revisionNote = $state('');
   let revisionDiff = $state<{ id: string; rows: RevisionDiffRow[] } | null>(null);
+  let graphOutputs = $state<Map<string, GraphOutput>>(new Map());
+  let graphErrors = $state<Map<string, string>>(new Map());
+  let graphSelected = $state<string | null>(null);
+  let graphRunning = $state(false);
+  let graphAddKind = $state<DataGraphNodeKind>('filter');
+  let graphCached = $state(0);
+  let graphSeq = 0;
+  const graphCache = createGraphCache();
 
   const analysisData = $derived(analyzeProject(project));
   const chartGroups = $derived(analysisData.groups.filter((group) => group.values.length > 0));
@@ -108,65 +130,26 @@
   });
   const previewRows = $derived(project.table.rows.slice(0, 200));
 
-  interface ChartContext {
-    project: DataProject;
-    data: DataAnalysis;
-    result: DataAnalyzeResult | null;
-  }
+  const chartDoc = $derived(renderDataChart(buildChartInput(project, analysisData, analysis, project.chart.kind)));
 
-  function liveContext(): ChartContext {
-    return { project, data: analysisData, result: analysis };
-  }
-
-  function chartInputFor(
-    kind: DataChartKind,
-    ctx: ChartContext = liveContext()
-  ): ChartInput {
-    const source = ctx.project;
-    const result = ctx.result;
-    const groups = ctx.data.groups.filter((group) => group.values.length > 0);
-    return {
-      kind,
-      palette: source.chart.palette,
-      colorOverrides: source.chart.colorOverrides,
-      groups: groups.map((group) => ({ name: group.name, values: group.values })),
-      summaries: result?.groups ?? [],
-      series: ctx.data.series?.map((series) => ({ name: series.name, points: series.points })) ?? null,
-      regression: result?.regression ?? null,
-      band: result?.band ?? [],
-      histogram: result?.histogram ?? null,
-      violin: result?.violin ?? null,
-      qq: result?.qq ?? null,
-      survival: result?.survival ?? null,
-      roc: result?.roc ?? null,
-      bland: result?.bland ?? null,
-      nonlinear: result?.nonlinear ?? null,
-      pca: result?.pca ?? null,
-      clusters: result?.clusters ?? null,
-      annotations: result?.annotations ?? [],
-      matrix: ctx.data.matrix,
-      matrixCorrelation: result?.matrixCorrelation ?? null,
-      designMatrix: result?.designMatrix ?? null,
-      error: source.chart.error,
-      showPoints: source.chart.showPoints,
-      showFit: source.chart.showFit,
-      showCiBand: source.chart.showCiBand,
-      showLegend: source.chart.showLegend,
-      showGrid: source.chart.showGrid,
-      showValues: source.chart.showValues,
-      bins: source.chart.bins,
-      pointSize: source.chart.pointSize,
-      jitter: source.chart.jitter,
-      brackets: source.chart.brackets,
-      bracketStyle: source.chart.bracketStyle,
-      showNs: source.chart.showNs,
-      title: source.chart.title || source.title,
-      xLabel: source.chart.xLabel || xLabelFor(source),
-      yLabel: source.chart.yLabel || yLabelFor(source)
-    };
-  }
-
-  const chartDoc = $derived(renderDataChart(chartInputFor(project.chart.kind)));
+  const selectedNode = $derived(
+    project.graph.nodes.find((node) => node.id === graphSelected) ?? null
+  );
+  /** Columns the selected node sees, taken from the upstream node's output. */
+  const selectedHeaders = $derived.by(() => {
+    const node = selectedNode;
+    if (!node || node.kind === 'source') return project.table.headers;
+    const upstream = incomingEdges(project.graph, node.id)
+      .map((edge) => graphOutputs.get(edge.source))
+      .find((output) => output?.kind === 'table');
+    return upstream?.kind === 'table' ? upstream.table.headers : project.table.headers;
+  });
+  const selectedFigure = $derived.by(() => {
+    const node = selectedNode;
+    if (!node) return null;
+    const output = graphOutputs.get(node.id);
+    return output?.kind === 'figure' ? output : null;
+  });
 
   // ------------------------------------------------------------ lifecycle
 
@@ -190,10 +173,22 @@
       const snapshot = loadDataSnapshot();
       if (snapshot && (snapshot.table.rows.length || snapshot.title)) project = snapshot;
     }
+    seedGraphForTable();
 
     hydrated = true;
     handoffLoading = false;
     if (handoff?.type === 'capture') void captureToProject();
+
+    // A double-clicked .spicedata file arrives through the root layout, which
+    // queues it and dispatches this event once Data Studio is showing.
+    const consumePending = () => {
+      const path = takePendingDataPath();
+      if (path) void openDataPath(path);
+    };
+    window.addEventListener(DATA_OPEN_EVENT, consumePending);
+    const initial = takePendingDataPath();
+    if (initial) void openDataPath(initial);
+    return () => window.removeEventListener(DATA_OPEN_EVENT, consumePending);
   });
 
   $effect(() => {
@@ -231,7 +226,7 @@
     void kind;
     void bins;
 
-    const request = buildRequest(data);
+    const request = buildAnalyzeRequest(project, data, project.chart.kind);
     const seq = ++requestSeq;
     if (!request.groups.length && !request.series?.length) {
       analysis = null;
@@ -254,103 +249,49 @@
     return () => clearTimeout(timer);
   });
 
+  // The node graph runs through the same Rust commands as the workbench.
+  // Every node key covers its config and its inputs, so moving a node or
+  // editing an unrelated branch does not re-run anything.
+  $effect(() => {
+    const graph = project.graph;
+    const table = project.table;
+    const signature = JSON.stringify({
+      nodes: graph.nodes.map((node) => [node.id, node.kind, node.title, node.config]),
+      edges: graph.edges.map((edge) => [edge.source, edge.target]),
+      headers: table.headers,
+      rows: table.rows.length
+    });
+    if (!hydrated || handoffLoading) return;
+    void signature;
+    const seq = ++graphSeq;
+    if (!graph.nodes.length) {
+      graphOutputs = new Map();
+      graphErrors = new Map();
+      graphRunning = false;
+      return;
+    }
+    const timer = setTimeout(async () => {
+      graphRunning = true;
+      const context: GraphContext = {
+        root: project.table,
+        analyze: (request) => backend.analyzeData(request),
+        contingency: (request) => backend.analyzeContingency(request),
+        runScript: runTableScript
+      };
+      const result = await executeGraph(project.graph, context, graphCache);
+      if (seq !== graphSeq) return;
+      graphOutputs = result.outputs;
+      graphErrors = result.errors;
+      graphCached = result.cached.size;
+      graphRunning = false;
+    }, 220);
+    return () => clearTimeout(timer);
+  });
+
   // -------------------------------------------------------------- helpers
 
   function buildPayload(): DataProject {
     return { ...(JSON.parse(JSON.stringify(project)) as DataProject), savedAt: new Date().toISOString() };
-  }
-
-  const MATRIX_KINDS: DataChartKind[] = ['heatmap', 'correlation', 'pcaBiplot', 'pcaScree', 'dendrogram'];
-
-  function buildRequest(data: DataAnalysis, source: DataProject = project): DataAnalyzeRequest {
-    const groups = data.groups
-      .filter((group) => group.values.length > 0)
-      .map((group) => ({ name: group.name, values: group.values }));
-    const kind = source.chart.kind;
-    const series = data.series?.map((entry) => ({ name: entry.name, points: entry.points })) ?? [];
-    const curveSeries = series.length
-      ? series
-      : groups.map((group, index) => ({
-          name: group.name,
-          points: group.values.map((value, position) => ({ x: position + 1, y: value, index }))
-        }));
-    return {
-      groups,
-      wantViolin: kind === 'violin' || kind === 'raincloud',
-      wantQq: kind === 'qq',
-      paired: data.paired
-        ? {
-            aName: data.paired.a.name,
-            a: data.paired.a.values,
-            bName: data.paired.b.name,
-            b: data.paired.b.values
-          }
-        : null,
-      series,
-      alpha: source.tests.alpha,
-      correction: source.tests.correction,
-      histogramBins: kind === 'histogram' ? source.chart.bins : 0,
-      wantHistogram: kind === 'histogram',
-      design: data.design
-        ? {
-            kind: source.analysis.design === 'none' ? 'twoWay' : source.analysis.design,
-            observations: data.design,
-            interaction: source.analysis.interaction
-          }
-        : null,
-      survival: data.survival
-        ? {
-            observations: data.survival,
-            covariateNames: source.analysis.covariateColumns.map(
-              (index) => source.table.headers[index]?.trim() || `x${index + 1}`
-            )
-          }
-        : null,
-      roc: data.roc,
-      bland: data.bland,
-      curve: kind === 'doseResponse' && curveSeries.length
-        ? {
-            model: source.analysis.nonlinearModel,
-            series: curveSeries,
-            unknowns: source.analysis.unknowns
-              .split(/[\s,;]+/)
-              .map((token) => Number(token))
-              .filter((value) => Number.isFinite(value))
-          }
-        : null,
-      regression: data.regression
-        ? {
-            mode: source.analysis.regressionMode,
-            yName: data.regression.yName,
-            y: data.regression.y,
-            names: data.regression.names,
-            predictors: data.regression.predictors
-          }
-        : null,
-      // The matrix is the largest payload; only charts that read it ask for it.
-      matrix:
-        data.matrix && MATRIX_KINDS.includes(kind)
-          ? { ...data.matrix, clusters: source.analysis.clusters }
-          : null,
-      settings: {
-        exact: source.tests.exact,
-        permutations: source.tests.permutations,
-        bayes: source.tests.bayes,
-        posthoc: source.tests.posthoc,
-        control: source.tests.controlGroup
-      }
-    };
-  }
-
-  function xLabelFor(source: DataProject): string {
-    if (source.view.xColumn >= 0) return source.table.headers[source.view.xColumn] ?? '';
-    if (source.view.groupColumn >= 0) return source.table.headers[source.view.groupColumn] ?? '';
-    return '';
-  }
-
-  function yLabelFor(source: DataProject): string {
-    if (source.view.valueColumn >= 0) return source.table.headers[source.view.valueColumn] ?? '';
-    return '';
   }
 
   function defaultXLabel(): string {
@@ -465,6 +406,7 @@
       importedAt: new Date().toISOString()
     };
     const auto = autoView(inferColumns(project.table, table.delimiter));
+    seedGraphForTable();
     project.view = auto.view;
     project.chart.kind = auto.chartKind;
     project.chart.title = '';
@@ -552,20 +494,70 @@
     input.value = '';
     if (!file) return;
     try {
-      const loaded = parseDataProject(await file.text());
-      if (!loaded) {
-        pushToast('error', m.toolsDataTitle(), m.dataProjectInvalid());
-        return;
-      }
-      project = loaded;
-      pushAudit(project, 'open', file.name);
-      pushToast('success', m.toolsDataTitle(), m.dataProjectLoaded());
+      await applyDocumentBytes(new Uint8Array(await file.arrayBuffer()), file.name);
     } catch {
-      pushToast('error', m.toolsDataTitle(), m.dataProjectInvalid());
+      pushToast('error', m.toolsDataTitle(), m.dataDocError());
+    }
+  }
+
+  async function applyDocumentBytes(bytes: Uint8Array, name: string): Promise<void> {
+    const loaded = await readDataFile(bytes);
+    if (!loaded) {
+      pushToast('error', m.toolsDataTitle(), m.dataDocError());
+      return;
+    }
+    project = loaded;
+    graphSelected = null;
+    seedGraphForTable();
+    pushAudit(project, 'open', name);
+    pushToast('success', m.toolsDataTitle(), m.dataDocOpened({ name }));
+  }
+
+  async function openDocument(): Promise<void> {
+    const result = await backend.openDataDocument();
+    if (!result.data) {
+      if (result.error) pushToast('error', m.toolsDataTitle(), result.error);
+      return;
+    }
+    await applyDocumentBytes(result.data.data, result.data.name);
+  }
+
+  async function openDataPath(path: string): Promise<void> {
+    const result = await backend.readDocument(path);
+    if (!result.data) {
+      pushToast('error', m.toolsDataTitle(), result.error ?? m.dataDocError());
+      return;
+    }
+    await applyDocumentBytes(result.data.data, result.data.name);
+  }
+
+  async function saveDocument(): Promise<void> {
+    busy = true;
+    try {
+      const bytes = await encodeDataFile(buildPayload());
+      await saveFile(dataFileName(project, m.toolsDataTitle()), bytes);
+    } catch (error) {
+      pushToast('error', m.toolsDataTitle(), m.dataExportFailed({
+        message: error instanceof Error ? error.message : String(error)
+      }));
+    } finally {
+      busy = false;
     }
   }
 
   // ------------------------------------------------------------ mapping UI
+
+  const graphKinds: Array<{ id: DataGraphNodeKind; label: string }> = [
+    { id: 'source', label: m.dataGraphNodeSource() },
+    { id: 'filter', label: m.dataGraphNodeFilter() },
+    { id: 'compute', label: m.dataGraphNodeCompute() },
+    { id: 'transform', label: m.dataGraphNodeTransform() },
+    { id: 'aggregate', label: m.dataGraphNodeAggregate() },
+    { id: 'contingency', label: m.dataGraphNodeContingency() },
+    { id: 'script', label: m.dataGraphNodeScript() },
+    { id: 'chart', label: m.dataGraphNodeChart() },
+    { id: 'panel', label: m.dataGraphNodePanel() }
+  ];
 
   const modes: Array<{ id: DataMode; label: string }> = [
     { id: 'long', label: m.dataModeLong() },
@@ -677,6 +669,34 @@
       ...project.view.includeGroups,
       [label]: project.view.includeGroups[label] === false
     };
+  }
+
+  function seriesStyle(label: string): DataSeriesStyle {
+    return project.chart.seriesStyles[label] ?? {};
+  }
+
+  function seriesColor(label: string, index: number): string {
+    const palette = PALETTES.find((entry) => entry.id === project.chart.palette) ?? PALETTES[0];
+    return palette.colors[index % palette.colors.length] ?? '#4DBBD5';
+  }
+
+  function setSeriesStyle(label: string, patch: DataSeriesStyle): void {
+    project.chart.seriesStyles = {
+      ...project.chart.seriesStyles,
+      [label]: { ...seriesStyle(label), ...patch }
+    };
+  }
+
+  async function copyFigure(): Promise<void> {
+    if (!requireChart()) return;
+    try {
+      const png = await svgToPng(chartDoc.svg, CHART_WIDTH, CHART_HEIGHT, 300, '#ffffff');
+      const blob = new Blob([png.bytes], { type: 'image/png' });
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      pushToast('success', m.toolsDataTitle(), m.dataCopyDone());
+    } catch {
+      pushToast('error', m.toolsDataTitle(), m.dataCopyFailed());
+    }
   }
 
   type ColumnField =
@@ -830,7 +850,7 @@
       const base = fileBase(project);
       const entries = kinds.map((kind) => ({
         name: `${base}-${kind}.svg`,
-        data: renderDataChart(chartInputFor(kind)).svg
+        data: renderDataChart(buildChartInput(project, analysisData, analysis, kind)).svg
       }));
       entries.push({ name: `${base}-statistics.csv`, data: buildStatsCsv(project, analysis) });
       const result = await backend.saveExportZip(`${base}-charts.zip`, entries);
@@ -924,14 +944,14 @@
         const draft = batchProject(entry);
         const data = analyzeProject(draft);
         if (!data.groups.length && !data.series?.length) continue;
-        const result = await backend.analyzeData(buildRequest(data, draft));
+        const result = await backend.analyzeData(buildAnalyzeRequest(draft, data, draft.chart.kind));
         if (!result.data) continue;
         tables.push({ name: entry.name, result: result.data });
         const slug = batchSlug(entry.name);
         files.push({ name: `${slug}-statistics.csv`, data: buildStatsCsv(draft, result.data) });
         for (const kind of availableChartKinds(result.data, data)) {
           const chart = renderDataChart(
-            chartInputFor(kind, { project: draft, data, result: result.data })
+            buildChartInput(draft, data, result.data, kind)
           );
           files.push({ name: `${slug}-${kind}.svg`, data: chart.svg });
         }
@@ -1000,6 +1020,131 @@
       const ok = await sendImageToFigure({
         dataUrl: await bytesToDataUrl(png.bytes, 'image/png'),
         name: `${project.chart.title || project.title || m.toolsDataTitle()} chart`,
+        width: png.width,
+        height: png.height
+      });
+      if (ok) pushAudit(project, 'handoff', 'figure');
+      else pushToast('error', m.toolsDataTitle(), m.dataSendFailed());
+    } catch (error) {
+      pushToast('error', m.toolsDataTitle(), m.dataExportFailed({
+        message: error instanceof Error ? error.message : String(error)
+      }));
+    } finally {
+      busy = false;
+    }
+  }
+
+  // ---------------------------------------------------------------- graph
+
+  /** Rebuild the starter graph when a new table makes the old mapping moot. */
+  function seedGraphForTable(): void {
+    const graph = project.graph;
+    if (!graph.nodes.length) {
+      project.graph = starterGraph(project.table);
+      return;
+    }
+    const chartNode = graph.nodes.find((node) => node.kind === 'chart');
+    if (!chartNode || chartNode.kind !== 'chart' || graph.nodes.length > 2) return;
+    const mapping = chartNode.config.mapping;
+    const known = new Set(project.table.headers);
+    const referenced = [mapping.valueColumn, mapping.groupColumn, mapping.xColumn].filter(Boolean);
+    if (referenced.length > 0 && referenced.every((name) => known.has(name))) return;
+    project.graph = starterGraph(project.table);
+    graphSelected = null;
+    graphOutputs = new Map();
+    graphErrors = new Map();
+  }
+
+  function handleGraphChange(graph: DataGraph): void {
+    project.graph = graph;
+    if (graphSelected && !graph.nodes.some((node) => node.id === graphSelected)) graphSelected = null;
+  }
+
+  function updateNodeConfig(config: Record<string, unknown>): void {
+    if (!graphSelected) return;
+    project.graph = {
+      ...project.graph,
+      nodes: project.graph.nodes.map((node) =>
+        node.id === graphSelected ? ({ ...node, config } as DataGraphNode) : node
+      )
+    };
+  }
+
+  function updateNodeTitle(title: string): void {
+    if (!graphSelected) return;
+    project.graph = {
+      ...project.graph,
+      nodes: project.graph.nodes.map((node) =>
+        node.id === graphSelected ? { ...node, title } : node
+      )
+    };
+  }
+
+  function addGraphNode(): void {
+    const graph = project.graph;
+    const id = nextNodeId(graph, graphAddKind);
+    const anchor = selectedNode;
+    const position = anchor
+      ? { x: anchor.x + 280, y: anchor.y }
+      : { x: 60 + 260 * (graph.nodes.length % 3), y: 80 + 150 * Math.floor(graph.nodes.length / 3) };
+    const node = createNode(graphAddKind, id, position, project.table);
+    let edges = graph.edges;
+    const anchorProducesTable = anchor && anchor.kind !== 'chart' && anchor.kind !== 'panel';
+    if (anchor && anchorProducesTable && inputArity(graphAddKind).min > 0) {
+      edges = [...edges, { id: `edge-${Date.now().toString(36)}`, source: anchor.id, target: id }];
+    }
+    project.graph = { ...graph, nodes: [...graph.nodes, node], edges };
+    graphSelected = id;
+  }
+
+  function deleteSelectedNode(): void {
+    if (!graphSelected) return;
+    const id = graphSelected;
+    project.graph = {
+      ...project.graph,
+      nodes: project.graph.nodes.filter((node) => node.id !== id),
+      edges: project.graph.edges.filter((edge) => edge.source !== id && edge.target !== id)
+    };
+    graphSelected = null;
+  }
+
+  function figureLabel(): string {
+    const node = selectedNode;
+    const label = node?.title.trim() || node?.kind || 'figure';
+    return label.replace(/[^\w.\- ]+/g, '').trim().replace(/\s+/g, '-') || 'figure';
+  }
+
+  async function exportGraphSvg(): Promise<void> {
+    const figure = selectedFigure;
+    if (!figure) return;
+    await saveFile(`${fileBase(project)}-${figureLabel()}.svg`, figure.svg);
+  }
+
+  async function exportGraphPng(): Promise<void> {
+    const figure = selectedFigure;
+    if (!figure) return;
+    busy = true;
+    try {
+      const png = await svgToPng(figure.svg, figure.width, figure.height, 300, '#ffffff');
+      await saveFile(`${fileBase(project)}-${figureLabel()}-300dpi.png`, png.bytes);
+    } catch (error) {
+      pushToast('error', m.toolsDataTitle(), m.dataExportFailed({
+        message: error instanceof Error ? error.message : String(error)
+      }));
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function sendGraphFigure(): Promise<void> {
+    const figure = selectedFigure;
+    if (!figure) return;
+    busy = true;
+    try {
+      const png = await svgToPng(figure.svg, figure.width, figure.height, 192, '#ffffff');
+      const ok = await sendImageToFigure({
+        dataUrl: await bytesToDataUrl(png.bytes, 'image/png'),
+        name: `${figure.title || figureLabel()} chart`,
         width: png.width,
         height: png.height
       });
@@ -1599,6 +1744,20 @@
             {/each}
           </select>
         </label>
+        <label class="dt-field">
+          <span>{m.dataGraphLegend()}</span>
+          <select
+            class="pix-input"
+            data-testid="data-legend-position"
+            value={project.chart.legendPosition}
+            onchange={(event) => (project.chart.legendPosition = event.currentTarget.value as DataLegendPosition)}
+          >
+            <option value="right">{m.dataGraphLegendRight()}</option>
+            <option value="top">{m.dataGraphLegendTop()}</option>
+            <option value="bottom">{m.dataGraphLegendBottom()}</option>
+            <option value="none">{m.dataGraphLegendNone()}</option>
+          </select>
+        </label>
         <div class="dt-checks">
           <label class="dt-check">
             <input
@@ -1655,6 +1814,45 @@
             <span>{m.dataShowValues()}</span>
           </label>
         </div>
+        {#if labels.length > 1}
+          <details class="dt-series">
+            <summary>{m.dataSeriesTitle()}</summary>
+            {#each labels as label, index (label)}
+              <div class="dt-series-row">
+                <span class="dt-series-name" title={label}>{label}</span>
+                <input
+                  class="dt-series-color"
+                  type="color"
+                  data-testid="data-series-color-{index}"
+                  value={seriesStyle(label).color ?? seriesColor(label, index)}
+                  oninput={(event) => setSeriesStyle(label, { color: event.currentTarget.value })}
+                />
+                <select
+                  class="pix-input dt-series-marker"
+                  data-testid="data-series-marker-{index}"
+                  value={seriesStyle(label).marker ?? 'circle'}
+                  onchange={(event) => setSeriesStyle(label, { marker: event.currentTarget.value as DataMarker })}
+                >
+                  <option value="circle">●</option>
+                  <option value="square">▪</option>
+                  <option value="triangle">▲</option>
+                  <option value="diamond">◆</option>
+                  <option value="none">—</option>
+                </select>
+                <input
+                  class="pix-input dt-series-width"
+                  type="number"
+                  min="0.5"
+                  max="8"
+                  step="0.5"
+                  data-testid="data-series-width-{index}"
+                  value={seriesStyle(label).width ?? 2}
+                  oninput={(event) => setSeriesStyle(label, { width: Number(event.currentTarget.value) || 2 })}
+                />
+              </div>
+            {/each}
+          </details>
+        {/if}
         {#if ['bar', 'box', 'violin', 'raincloud', 'dot', 'strip'].includes(project.chart.kind)}
           <div class="dt-row">
             <label class="dt-field dt-half">
@@ -1833,6 +2031,9 @@
           <button class="pix-btn" data-testid="data-export-svg" onclick={exportSvg} disabled={busy}>{m.dataExportSvg()}</button>
           <button class="pix-btn" data-testid="data-export-png" onclick={exportPng} disabled={busy}>{m.dataExportPng()}</button>
           <button class="pix-btn" data-testid="data-export-csv" onclick={exportCsv} disabled={busy}>{m.dataExportCsv()}</button>
+          <button class="pix-btn" data-testid="data-copy-figure" onclick={copyFigure} disabled={busy}>
+            {m.dataCopyFigure()}
+          </button>
           <button class="pix-btn" data-testid="data-export-batch" onclick={exportBatch} disabled={busy}>
             {m.dataExportBatch()}
           </button>
@@ -1840,9 +2041,21 @@
             {m.dataSendToFigure()}
           </button>
           <button class="pix-btn" data-testid="data-export-json" onclick={exportJson} disabled={busy}>{m.dataExportJson()}</button>
+          <button class="pix-btn" data-testid="data-doc-save" onclick={saveDocument} disabled={busy}>
+            {m.dataDocSave()}
+          </button>
+          <button class="pix-btn" data-testid="data-doc-open" onclick={openDocument} disabled={busy}>
+            {m.dataDocOpen()}
+          </button>
           <label class="pix-btn dt-file-btn">
             {m.dataImportProject()}
-            <input type="file" accept=".json" data-testid="data-import-project" onchange={onProjectFile} hidden />
+            <input
+              type="file"
+              accept={`.${DATA_FILE_EXTENSION},.json`}
+              data-testid="data-import-project"
+              onchange={onProjectFile}
+              hidden
+            />
           </label>
         </div>
       </section>
@@ -1858,6 +2071,9 @@
         </button>
         <button class="dt-tab" class:active={activeTab === 'table'} data-testid="data-tab-table" onclick={() => (activeTab = 'table')}>
           {m.dataTabTable()}
+        </button>
+        <button class="dt-tab" class:active={activeTab === 'graph'} data-testid="data-tab-graph" onclick={() => (activeTab = 'graph')}>
+          {m.dataTabGraph()}
         </button>
       </div>
 
@@ -2302,7 +2518,7 @@
               {/each}
             {/if}
           {/if}
-        {:else}
+        {:else if activeTab === 'table'}
           <p class="dt-dim">{m.dataTablePreview({ shown: previewRows.length, total: project.table.rows.length })}</p>
           <div class="dt-table-wrap" data-testid="data-table-preview">
             <table class="dt-table dt-preview">
@@ -2325,6 +2541,60 @@
                 {/each}
               </tbody>
             </table>
+          </div>
+        {:else}
+          <div class="dt-graph" data-testid="data-graph">
+            <div class="dt-graph-main">
+              <div class="dt-graph-bar">
+                <select class="pix-input" bind:value={graphAddKind} data-testid="data-graph-add-kind">
+                  {#each graphKinds as kind (kind.id)}
+                    <option value={kind.id}>{kind.label}</option>
+                  {/each}
+                </select>
+                <button class="pix-btn" data-testid="data-graph-add" onclick={addGraphNode}>
+                  {m.dataGraphAdd()}
+                </button>
+                {#if graphRunning}
+                  <span class="dt-busy">{m.dataGraphRunning()}</span>
+                {:else if graphCached}
+                  <span class="dt-dim">{graphCached}/{project.graph.nodes.length}</span>
+                {/if}
+                {#if selectedFigure}
+                  <span class="dt-graph-spacer"></span>
+                  <button class="pix-btn" data-testid="data-graph-export-svg" onclick={exportGraphSvg} disabled={busy}>
+                    {m.dataExportSvg()}
+                  </button>
+                  <button class="pix-btn" data-testid="data-graph-export-png" onclick={exportGraphPng} disabled={busy}>
+                    {m.dataExportPng()}
+                  </button>
+                  <button class="pix-btn" data-testid="data-graph-send-figure" onclick={sendGraphFigure} disabled={busy}>
+                    {m.dataSendToFigure()}
+                  </button>
+                {/if}
+              </div>
+              <GraphCanvas
+                graph={project.graph}
+                outputs={graphOutputs}
+                errors={graphErrors}
+                selected={graphSelected}
+                running={graphRunning}
+                onselect={(id) => (graphSelected = id)}
+                ongraphchange={handleGraphChange}
+              />
+            </div>
+            {#if selectedNode}
+              <GraphInspector
+                node={selectedNode}
+                headers={selectedHeaders}
+                output={graphOutputs.get(selectedNode.id)}
+                error={graphErrors.get(selectedNode.id)}
+                onconfig={updateNodeConfig}
+                ontitle={updateNodeTitle}
+                ondelete={deleteSelectedNode}
+              />
+            {:else}
+              <p class="dt-graph-hint">{m.dataGraphEmpty()}</p>
+            {/if}
           </div>
         {/if}
       </div>
@@ -2681,6 +2951,104 @@
     display: block;
     width: 100%;
     height: auto;
+  }
+
+  .dt-graph {
+    display: flex;
+    gap: 0;
+    height: clamp(480px, 70vh, 760px);
+    border: 1px solid var(--pix-border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--pix-bg-2);
+  }
+
+  .dt-graph-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .dt-graph-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--pix-border);
+    flex: 0 0 auto;
+  }
+
+  .dt-graph-bar select {
+    max-width: 170px;
+  }
+
+  .dt-graph-spacer {
+    flex: 1;
+  }
+
+  .dt-graph-main :global(.gcanvas) {
+    flex: 1;
+    min-height: 0;
+    border: none;
+    border-radius: 0;
+  }
+
+  .dt-graph :global(.ginspector) {
+    width: 288px;
+    flex: 0 0 288px;
+  }
+
+  .dt-graph-hint {
+    width: 288px;
+    flex: 0 0 288px;
+    margin: 0;
+    padding: 14px;
+    color: var(--pix-fg-dim);
+    font-size: 12px;
+    border-left: 1px solid var(--pix-border);
+  }
+
+  .dt-series {
+    border: 1px solid var(--pix-border);
+    border-radius: 6px;
+    padding: 6px 8px;
+  }
+
+  .dt-series summary {
+    cursor: pointer;
+    font-size: 11px;
+    color: var(--pix-fg-dim);
+  }
+
+  .dt-series-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 26px 46px 52px;
+    gap: 5px;
+    align-items: center;
+    margin-top: 6px;
+  }
+
+  .dt-series-name {
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dt-series-color {
+    width: 26px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid var(--pix-border);
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .dt-series-marker,
+  .dt-series-width {
+    min-width: 0;
+    padding: 2px 4px;
   }
 
   .dt-warnings {

@@ -14,7 +14,7 @@ The **Tools** workspace contains nine focused editors for the measurements and f
 | **Image annotator** | [Image annotator](annotate.md) | Multi-panel microscopy figures with labels, scale bars, and profiles. |
 | **Phylogenetic tree tool** | [Phylogenetic tree](tree.md) | Newick trees, layouts, metadata, support values, and tree comparison. |
 | **Figure Studio** | [Figure Studio](figure.md) | General publication figures with charts, images, vectors, and compliance checks. |
-| **Data Studio** | [Data Studio](data.md) | Descriptive statistics, group tests, designed experiments, survival, ROC, curve fitting, PCA and clustering, 26 chart types, version history, and explicit cloud sync from a pasted or imported table. |
+| **Data Studio** | [Data Studio](data.md) | Descriptive statistics, group tests, designed experiments, survival, ROC, curve fitting, PCA and clustering, contingency tables, 26 chart types, a node graph with a sandboxed Lua node, standalone `.spicedata` documents, version history, and explicit cloud sync from a pasted or imported table. |
 
 ## Common workflow
 

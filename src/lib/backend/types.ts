@@ -714,6 +714,60 @@ export interface DataDesignMatrix {
   means: (number | null)[][];
 }
 
+export interface DataContingencyRequest {
+  /** Row label per observation. */
+  rows: string[];
+  /** Column label per observation, parallel to `rows`. */
+  columns: string[];
+  correction: boolean;
+  exact: boolean;
+  /** Before/after pairing: run McNemar on a 2×2 table. */
+  paired: boolean;
+}
+
+export interface DataContingencyTest {
+  statistic: number;
+  df: number;
+  p: number;
+  method: string;
+}
+
+export interface DataFisherResult {
+  p: number;
+  oddsRatio: number;
+  ciLow: number;
+  ciHigh: number;
+  method: string;
+}
+
+export interface DataRatioEstimate {
+  estimate: number;
+  ciLow: number;
+  ciHigh: number;
+  method: string;
+}
+
+export interface DataContingencyResult {
+  rowLabels: string[];
+  columnLabels: string[];
+  counts: number[][];
+  rowTotals: number[];
+  columnTotals: number[];
+  total: number;
+  chiSquare: DataContingencyTest | null;
+  chiSquareYates: DataContingencyTest | null;
+  fisher: DataFisherResult | null;
+  mcnemar: DataContingencyTest | null;
+  mcnemarExactP: number | null;
+  cramersV: number | null;
+  phi: number | null;
+  expected: number[][];
+  residuals: number[][] | null;
+  oddsRatio: DataRatioEstimate | null;
+  riskRatio: DataRatioEstimate | null;
+  warnings: string[];
+}
+
 export interface DataAnalyzeResult {
   groups: DataGroupSummary[];
   tests: DataTestRow[];
