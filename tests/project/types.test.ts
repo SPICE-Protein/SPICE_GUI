@@ -21,10 +21,11 @@ const validToolPayloads: Record<string, unknown> = {
   colony: { version: 1, markers: [], imageDataUrl: 'data:image/png;base64,AA==' },
   annotate: { version: 1, panels: [], annotations: [] },
   tree: { format: 'spice-tree', originalNewick: '(A,B);' },
+  data: { format: 'SPICE_DATA', version: 2, table: { headers: ['a'], rows: [['1']] } },
 };
 
 describe('isToolDocKind', () => {
-  it('recognizes all seven tool kinds', () => {
+  it('recognizes every registered tool kind', () => {
     expect(Object.keys(validToolPayloads).every((kind) => isToolDocKind(kind))).toBe(true);
     expect(isToolDocKind('gene')).toBe(false);
     expect(isToolDocKind(null)).toBe(false);
@@ -78,7 +79,21 @@ describe('validateSpiceProject accepts', () => {
     }));
     const result = validateSpiceProject(projectWithDocs(docs));
     expect(result.ok).toBe(true);
-    if (result.ok) expect(result.project.docs).toHaveLength(7);
+    if (result.ok) expect(result.project.docs).toHaveLength(Object.keys(validToolPayloads).length);
+  });
+
+  it('accepts legacy version 1 data payloads alongside the current version', () => {
+    for (const version of [1, 2]) {
+      const docs = [
+        {
+          id: 'd-data',
+          kind: 'data',
+          name: 'Data',
+          payload: { format: 'SPICE_DATA', version, table: { headers: ['a'], rows: [['1']] } },
+        },
+      ];
+      expect(validateSpiceProject(projectWithDocs(docs)).ok).toBe(true);
+    }
   });
 
   it('legacy 1.0 projects and upgrades them in memory', () => {

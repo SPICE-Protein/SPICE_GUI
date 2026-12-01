@@ -3712,6 +3712,8 @@
   "annotAutosaveFailed": "Automatisches Speichern fehlgeschlagen. Projekt-JSON exportieren, um die Arbeit zu sichern.",
   "toolsTreeTitle": "Phylogenetischer Baum",
   "toolsTreeDesc": "Newick-Dateien parsen, rechteckige oder kreisförmige Bäume gestalten, nach Gruppen färben und publikationsfertig exportieren",
+  "toolsDataTitle": "Datenstudio",
+  "toolsDataDesc": "Tabelle einfügen oder importieren, deskriptive Statistik und Gruppentests berechnen und direkt exportierbare Diagramme erstellen",
   "treeInputTitle": "Baumeingabe",
   "treePastePh": "Newick-Text einfügen oder .nwk-Datei ablegen...",
   "treeLoadBtn": "Baum laden",

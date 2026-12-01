@@ -3712,6 +3712,8 @@
   "annotAutosaveFailed": "自動保存できませんでした。作業を残すにはプロジェクト JSON を書き出してください。",
   "toolsTreeTitle": "系統樹ツール",
   "toolsTreeDesc": "Newick ファイルを解析し、矩形または円形の系統樹を整形・描画して、グループ別の色分けと出版品質の書き出しを行います",
+  "toolsDataTitle": "データスタジオ",
+  "toolsDataDesc": "表を貼り付けるか読み込み、記述統計と群間検定を計算し、そのまま書き出せるグラフを作成します",
   "treeInputTitle": "樹の入力",
   "treePastePh": "Newick テキストを貼り付けるか、.nwk ファイルをドロップ...",
   "treeLoadBtn": "樹を読み込む",

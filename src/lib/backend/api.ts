@@ -29,6 +29,8 @@ import type {
   BiosecEnvelope,
   BioriskHit,
   CommecStatus,
+  DataAnalyzeRequest,
+  DataAnalyzeResult,
 } from './types';
 import {
   demoFold,
@@ -535,6 +537,48 @@ export const backend = {
       return { data: { saved: r.saved, path: r.path ?? undefined }, demo: false };
     } catch (e: any) {
       return { data: { saved: false }, demo: true, error: String(e?.message ?? e) };
+    }
+  },
+
+  /**
+   * Batch export: every generated file is written into one ZIP archive behind a
+   * single save dialog. Browser mode downloads the files one by one instead.
+   */
+  async saveExportZip(
+    defaultName: string,
+    entries: { name: string; data: string }[]
+  ): Promise<Result<{ saved: boolean; path?: string }>> {
+    if (!isTauri()) {
+      for (const entry of entries) {
+        await this.saveExport(entry.name, entry.data);
+      }
+      return { data: { saved: true }, demo: true };
+    }
+    try {
+      const r = await invoke<{ saved: boolean; path: string | null }>('save_export_zip', {
+        defaultName,
+        entries: entries.map((entry) => ({
+          name: entry.name,
+          dataB64: btoa(unescape(encodeURIComponent(entry.data)))
+        }))
+      });
+      return { data: { saved: r.saved, path: r.path ?? undefined }, demo: false };
+    } catch (e: any) {
+      return { data: { saved: false }, demo: true, error: String(e?.message ?? e) };
+    }
+  },
+
+  /**
+   * Data Studio: descriptive statistics, tests, correlation, regression and
+   * histogram bins. Computed by the Rust side so the browser never carries a
+   * second statistics implementation; browser mode has no substitute.
+   */
+  async analyzeData(input: DataAnalyzeRequest): Promise<Result<DataAnalyzeResult | null>> {
+    if (!isTauri()) return { data: null, error: m.demoModeNoTauri() };
+    try {
+      return { data: await invoke<DataAnalyzeResult>('data_analyze', { input }) };
+    } catch (e: any) {
+      return { data: null, error: String(e?.message ?? e) };
     }
   },
 

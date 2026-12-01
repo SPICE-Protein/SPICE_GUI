@@ -30,6 +30,7 @@
 - [Image annotator](/tools/annotate.md)
 - [Phylogenetic tree](/tools/tree.md)
 - [Figure Studio](/tools/figure.md)
+- [Data Studio](/tools/data.md)
 - **Reference**
 - [Data and safety](/data-and-safety.md)
 - [Troubleshooting](/troubleshooting.md)

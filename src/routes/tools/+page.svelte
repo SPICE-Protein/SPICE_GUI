@@ -4,7 +4,7 @@
   import { goto } from '$app/navigation';
   import * as m from '$lib/paraglide/messages.js';
   import { aiState } from '$lib/ui/aiState.svelte.ts';
-  import { ScanLine, ChevronRight, Wrench, Activity, BarChart3, Grid3X3, Microscope, ImagePlus, GitBranch, Shapes } from 'lucide-svelte';
+  import { ScanLine, ChevronRight, Wrench, Activity, BarChart3, Grid3X3, Microscope, ImagePlus, GitBranch, Shapes, ChartScatter } from 'lucide-svelte';
 
   onMount(() => {
     aiState.currentWorkspace = 'general';
@@ -90,6 +90,16 @@
       bg: 'rgba(226, 180, 72, 0.08)',
       href: '/tools/figure',
       icon: Shapes,
+    },
+    {
+      id: 'data',
+      title: m.toolsDataTitle(),
+      desc: m.toolsDataDesc(),
+      action: m.toolsOpen(),
+      color: 'var(--pix-purple)',
+      bg: 'rgba(180, 140, 255, 0.08)',
+      href: '/tools/data',
+      icon: ChartScatter,
     },
   ]);
 </script>

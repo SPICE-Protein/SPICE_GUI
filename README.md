@@ -22,7 +22,7 @@ Built with SvelteKit (Svelte 5), Tauri v2, Mol\*, and a pixel-art UI theme. Full
 
 ![Project hub](images/project.png)
 
-**Bench tools** — seven focused utilities for the figures and analyses between experiments: gel and blot figures, qPCR, plate maps, colony counts, image panels, and trees.
+**Bench tools** — nine focused utilities for the figures and analyses between experiments: gel and blot figures, qPCR, plate maps, colony counts, image panels, trees, and a statistics studio.
 
 ![Bench tools](images/tools.png)
 
@@ -123,7 +123,7 @@ Built with SvelteKit (Svelte 5), Tauri v2, Mol\*, and a pixel-art UI theme. Full
 
 ### Project hub — `/project`
 
-- One `.spiceproj` file holds everything: gene, protein, and all seven bench-tool documents are **embedded in full** (not referenced), alongside a multi-page Markdown journal with categories and tags.
+- One `.spiceproj` file holds everything: gene, protein, and all nine bench-tool documents are **embedded in full** (not referenced), alongside a multi-page Markdown journal with categories and tags.
 - On disk this is the SPJB private binary container — roughly 4× smaller than gzip-JSON, with byte-identical restore of float32 payloads; older plain-JSON generations still import.
 - Attached files (CSVs, images, PDFs, anything ≤ 20 MiB) live inside the project with in-app previews and save-as.
 - Tool documents carry a compact preview and one-line result summary; any preview can be inserted into the current journal page as a captioned Markdown image.
@@ -132,7 +132,7 @@ Built with SvelteKit (Svelte 5), Tauri v2, Mol\*, and a pixel-art UI theme. Full
 
 ### Bench tools — `/tools`
 
-Seven standalone utilities, each with its own editor, local autosave, re-openable JSON project, and publication-ready export. Images never leave the machine. Every tool is also a first-class SPICE_PROJECT document, can write a SHA-256-manifested reproducibility bundle (figure + data + project + parameters + methods), and shares one sample/plate vocabulary with the other tools.
+Nine standalone utilities, each with its own editor, local autosave, re-openable JSON project, and publication-ready export. Images never leave the machine. Every tool is also a first-class SPICE_PROJECT document, can write a SHA-256-manifested reproducibility bundle (figure + data + project + parameters + methods), and shares one sample/plate vocabulary with the other tools.
 
 #### Gel figure — `/tools/gel`
 
@@ -202,6 +202,17 @@ Seven standalone utilities, each with its own editor, local autosave, re-openabl
 - Leaf search and path-to-root highlighting, plus CSV/TSV metadata joins with group colours, palettes, and legend; one group can be focused.
 - Bootstrap/support histogram with threshold-aware shown/filtered counts, and Robinson-Foulds comparison against a second Newick tree.
 - Export SVG, 300 or 600 dpi PNG, edited or original Newick, project JSON, and a reproducibility bundle; session autosave.
+
+#### Data Studio — `/tools/data`
+
+- Paste or import CSV/TSV/XLSX/ODS, then map columns as long (value + group), wide (one group per column), or paired rows; missing and unreadable cells are excluded and counted, never imputed. Tables are accepted up to 250 000 rows × 512 columns.
+- Descriptive statistics, Welch and paired t-tests, Mann–Whitney U, Wilcoxon signed-rank, one-way ANOVA, and Kruskal–Wallis, plus two-way, repeated-measures, mixed, linear mixed, and nested designs; post-hocs include Tukey HSD, Games–Howell, Dunnett (familywise p), Dunn, Bonferroni, Holm, Šidák, LSD, and Scheffé with raw and adjusted p values.
+- Survival (Kaplan–Meier, log-rank, Cox), ROC with bootstrap AUC, Bland–Altman, 4PL/3PL/5PL/Hill and other nonlinear curves with standard-curve interpolation of unknown samples, OLS and logistic regression, PCA, k-means and hierarchical clustering, correlation and factor-mean matrices; exact Mann–Whitney/Wilcoxon p values, exact or Monte Carlo Kruskal–Wallis, permutation t-tests, and the JZS Bayes factor are available, and each test row names the method it used.
+- Statistics are computed in Rust with `anofox-statistics`, `anofox-regression`, `tukey_test`, `lmfit`, `kmeans`, `kodama`, `rune-ml-metrics`, `kernel-density-estimation`, `ndarray-stats`, and `statrs`, so the numbers match SciPy for the same table; the three routines without a crate (Bland–Altman limits, Dunnett p, JZS Bayes factor) follow their published formulas and carry reference-value tests.
+- 26 chart kinds at 900 × 480 — bar, grouped/stacked bar, box, violin, raincloud, strip, dot, scatter, bubble, line, area, histogram, ECDF, heatmap, correlation, pie, donut, survival, ROC, Bland–Altman, dose–response, PCA biplot/scree, dendrogram, and Q–Q — with SEM / SD / 95% CI error bars, deterministic jitter, fit lines and confidence bands, significance brackets, and ten journal palettes.
+- Exports: SVG, 300 dpi PNG, statistics CSV, every chart as one ZIP, project JSON, and a version log; charts can be sent to Figure Studio.
+- Batch: select several files or `Process all N sheets`, and one ZIP returns per-table statistics plus every chart with two tidy cross-table CSVs; the `spice-stats` binary runs the same mapping and tests from a shell over a folder of CSV/TSV files.
+- Up to 12 local version snapshots with a note, field-level compare, and restore that keeps the audit trail; history stays inside the document and never leaves the machine.
 
 ### SPD integration
 

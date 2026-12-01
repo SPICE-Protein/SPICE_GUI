@@ -69,3 +69,60 @@ pub async fn save_file_direct(
     std::fs::write(&path, bytes).map_err(|e| format!("write {path}: {e}"))?;
     Ok(true)
 }
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ZipEntry {
+    pub name: String,
+    pub data_b64: String,
+}
+
+/// Write several generated files behind one save dialog as a ZIP archive.
+/// Used by batch chart export, where one dialog per chart would be noise.
+#[tauri::command]
+pub async fn save_export_zip(
+    app: tauri::AppHandle,
+    default_name: String,
+    entries: Vec<ZipEntry>,
+) -> Result<SaveOut, String> {
+    let picked = app
+        .dialog()
+        .file()
+        .add_filter("ZIP", &["zip"])
+        .set_file_name(&default_name)
+        .blocking_save_file();
+
+    let Some(fp) = picked else {
+        return Ok(SaveOut {
+            saved: false,
+            path: None,
+        });
+    };
+    let path = match fp {
+        FilePath::Path(p) => p,
+        FilePath::Url(u) => return Err(format!("unsupported path: {u}")),
+    };
+
+    use base64::Engine;
+    use std::io::Write;
+    use zip::write::SimpleFileOptions;
+
+    let file = std::fs::File::create(&path).map_err(|e| format!("create {}: {e}", path.display()))?;
+    let mut zip = zip::ZipWriter::new(file);
+    let options = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+    for entry in entries {
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(&entry.data_b64)
+            .map_err(|e| format!("base64 {}: {e}", entry.name))?;
+        zip.start_file(entry.name, options)
+            .map_err(|e| format!("zip entry: {e}"))?;
+        zip.write_all(&bytes)
+            .map_err(|e| format!("zip write: {e}"))?;
+    }
+    zip.finish().map_err(|e| format!("zip finish: {e}"))?;
+
+    Ok(SaveOut {
+        saved: true,
+        path: Some(path.display().to_string()),
+    })
+}

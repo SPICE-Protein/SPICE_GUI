@@ -3712,6 +3712,8 @@
   "annotAutosaveFailed": "자동 저장하지 못했습니다. 작업을 보존하려면 프로젝트 JSON 을 내보내세요.",
   "toolsTreeTitle": "계통수 도구",
   "toolsTreeDesc": "Newick 파일을 분석하고 사각형 또는 원형 계통수를 꾸미며 그룹별 색상과 출판용 내보내기를 지원합니다",
+  "toolsDataTitle": "데이터 스튜디오",
+  "toolsDataDesc": "표를 붙여넣거나 불러와 기술 통계와 집단 간 검정을 계산하고 바로 내보낼 수 있는 차트를 만듭니다",
   "treeInputTitle": "계통수 입력",
   "treePastePh": "Newick 텍스트를 붙여넣거나 .nwk 파일을 놓으세요...",
   "treeLoadBtn": "계통수 불러오기",

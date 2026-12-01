@@ -12,6 +12,7 @@ mod spd;
 mod net;
 mod ai;
 mod mcp;
+pub mod datastats;
 
 use spice::AppState;
 
@@ -30,8 +31,11 @@ pub fn run() {
         .manage(biosec::BiosecState::default())
         .invoke_handler(tauri::generate_handler![
             greet,
+            // Data Studio statistics (ndarray-stats + statrs)
+            datastats::data_analyze,
             // file export (mmCIF / PNG)
             files::save_export,
+            files::save_export_zip,
             files::save_file_direct,
             // gel detection: native binarization
             gel::binarize_gel,

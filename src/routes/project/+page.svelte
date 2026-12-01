@@ -53,6 +53,7 @@
     ImagePlus,
     GitBranch,
     Shapes,
+    ChartScatter,
     ImageDown,
     ClipboardList
   } from 'lucide-svelte';
@@ -165,6 +166,7 @@
       case 'annotate': return m.toolsAnnotateTitle();
       case 'tree': return m.toolsTreeTitle();
       case 'figure': return m.toolsFigureTitle();
+      case 'data': return m.toolsDataTitle();
     }
   }
 
@@ -501,6 +503,7 @@
                     {:else if doc.kind === 'annotate'}<ImagePlus size={10} />
                     {:else if doc.kind === 'tree'}<GitBranch size={10} />
                     {:else if doc.kind === 'figure'}<Shapes size={10} />
+                    {:else if doc.kind === 'data'}<ChartScatter size={10} />
                     {/if}
                   </span>
                 {/if}

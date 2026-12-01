@@ -1,6 +1,6 @@
 {
   "name": "SPICE GUI",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "",
   "type": "module",
   "scripts": {
@@ -35,7 +35,8 @@
     "pptxgenjs": "^4.0.1",
     "svelte-multistyle-ui": "0.0.14-alpha",
     "utif2": "^4.1.0",
-    "wasmoon": "^1.16.0"
+    "wasmoon": "^1.16.0",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@inlang/paraglide-js": "^2.23.2",

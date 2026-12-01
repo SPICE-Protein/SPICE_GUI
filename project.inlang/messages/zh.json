@@ -3712,6 +3712,8 @@
   "annotAutosaveFailed": "自动保存失败。请导出项目 JSON 以保留工作。",
   "toolsTreeTitle": "系统发育树工具",
   "toolsTreeDesc": "解析 Newick 文件，美化并绘制矩形或环形系统发育树，按分组着色并导出出版级图片",
+  "toolsDataTitle": "Data Studio",
+  "toolsDataDesc": "粘贴或导入数据表，计算描述统计与组间检验，绘制可直接使用的图表",
   "treeInputTitle": "树输入",
   "treePastePh": "粘贴 Newick 文本，或拖入 .nwk 文件...",
   "treeLoadBtn": "加载树",

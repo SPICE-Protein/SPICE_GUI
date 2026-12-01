@@ -124,6 +124,32 @@ export async function uploadTo(testId, filePath) {
   return input;
 }
 
+export async function uploadManyTo(testId, entries) {
+  // Same File construction as uploadTo, for inputs that accept several files.
+  const files = entries.map(({ name, text, type }) => ({
+    name,
+    text,
+    type: type ?? 'text/csv'
+  }));
+  const input = await $(`[data-testid="${testId}"]`);
+  await input.waitForExist({ timeout: 10000 });
+  await browser.execute(
+    (selector, payload) => {
+      const el = document.querySelector(selector);
+      if (!(el instanceof HTMLInputElement)) throw new Error('file input not found');
+      const transfer = new DataTransfer();
+      for (const file of payload) {
+        transfer.items.add(new File([file.text], file.name, { type: file.type }));
+      }
+      el.files = transfer.files;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    },
+    `[data-testid="${testId}"]`,
+    files
+  );
+  return input;
+}
+
 export async function clickTestId(id) {
   const element = await expectTestId(id);
   await element.waitForClickable({ timeout: 20000 });

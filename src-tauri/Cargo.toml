@@ -1,6 +1,6 @@
 [package]
 name = "spice_gui"
-version = "0.5.0"
+version = "0.6.0"
 description = "SPICE — Sequence-Protein Interaction under Conditional Environments (Tauri GUI)"
 authors = ["RedElectricity"]
 edition = "2021"
@@ -42,7 +42,7 @@ na_seq = "0.3.15"
 
 # ---- ONNX runtime (inference of the pre-train model) ----
 ort = "2.0.0-rc.13"
-ndarray = "0.16"
+ndarray = "0.17"
 
 # ---- model download (settings panel) ----
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
@@ -58,6 +58,22 @@ image = { version = "0.25.8", default-features = false }
 imageproc = { version = "0.27.0", default-features = false }
 rustyhmmer = "0.1.4"
 csv = "1.4"
+ndarray-stats = "0.7"
+statrs = { version = "0.19", default-features = false, features = ["std"] }
+noisy_float = "0.2"
+# Data Studio statistics. Each estimator comes from a published crate rather
+# than hand-written code; see the module comment in src/datastats.rs.
+anofox-statistics = "0.10"
+anofox-regression = "0.12"
+lmfit = "0.4"
+kmeans = "2"
+# kmeans 2.0.2 depends on rand 0.8 (its `RngCore` bound), so the seeded RNG
+# handed to `KMeansConfig` must be rand 0.8. Unlock when kmeans moves to rand 0.9.
+rand = "0.8"
+tukey_test = "0.2"
+kodama = "0.3"
+rune-ml-metrics = "0.1"
+kernel-density-estimation = "0.2.0"
 
 # Cargo patches do NOT propagate from a dependency's manifest — they only apply
 # from the root crate. spice_engine's own Cargo.toml declares these patches; we

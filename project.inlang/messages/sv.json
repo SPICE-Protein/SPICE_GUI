@@ -3712,6 +3712,8 @@
   "annotAutosaveFailed": "Kunde inte spara automatiskt. Exportera projekt-JSON för att behålla arbetet.",
   "toolsTreeTitle": "Fylogenetiskt träd",
   "toolsTreeDesc": "Tolka Newick-filer, formge rektangulära eller cirkulära träd, färga per grupp och exportera publikationsfärdigt",
+  "toolsDataTitle": "Datastudio",
+  "toolsDataDesc": "Klistra in eller importera en tabell, beräkna beskrivande statistik och grupptester och gör diagram som kan exporteras direkt",
   "treeInputTitle": "Trädinmatning",
   "treePastePh": "Klistra in Newick-text eller släpp en .nwk-fil...",
   "treeLoadBtn": "Läs in träd",

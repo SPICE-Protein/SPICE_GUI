@@ -1,6 +1,6 @@
 # Bench Tools
 
-The **Tools** workspace contains eight focused editors for the measurements and figures that sit between experiments. Each tool runs locally, keeps its own working state, and can also live inside a SPICE project.
+The **Tools** workspace contains nine focused editors for the measurements and figures that sit between experiments. Each tool runs locally, keeps its own working state, and can also live inside a SPICE project.
 
 ![Tools hub](../images/tools-hub.webp)
 
@@ -14,6 +14,7 @@ The **Tools** workspace contains eight focused editors for the measurements and 
 | **Image annotator** | [Image annotator](annotate.md) | Multi-panel microscopy figures with labels, scale bars, and profiles. |
 | **Phylogenetic tree tool** | [Phylogenetic tree](tree.md) | Newick trees, layouts, metadata, support values, and tree comparison. |
 | **Figure Studio** | [Figure Studio](figure.md) | General publication figures with charts, images, vectors, and compliance checks. |
+| **Data Studio** | [Data Studio](data.md) | Descriptive statistics, group tests, designed experiments, survival, ROC, curve fitting, PCA and clustering, 26 chart types, version history, and explicit cloud sync from a pasted or imported table. |
 
 ## Common workflow
 
@@ -88,3 +89,4 @@ The model returns band masks and lane clusters. It is a second opinion, not a re
 - [Image annotator](annotate.md)
 - [Phylogenetic tree tool](tree.md)
 - [Figure Studio](figure.md)
+- [Data Studio](data.md)

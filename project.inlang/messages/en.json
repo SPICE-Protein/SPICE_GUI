@@ -3712,6 +3712,8 @@
   "annotAutosaveFailed": "Could not autosave. Export the project JSON to keep your work.",
   "toolsTreeTitle": "Phylogenetic tree tool",
   "toolsTreeDesc": "Parse Newick files, beautify and draw rectangular or circular trees, color by group and export publication-ready figures",
+  "toolsDataTitle": "Data Studio",
+  "toolsDataDesc": "Paste or import a table, compute descriptive statistics and group tests, and produce charts you can export directly",
   "treeInputTitle": "Tree input",
   "treePastePh": "Paste Newick text or drop a .nwk file...",
   "treeLoadBtn": "Load tree",

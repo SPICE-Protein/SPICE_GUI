@@ -3712,6 +3712,8 @@
   "annotAutosaveFailed": "Automatisch opslaan mislukt. Exporteer de project-JSON om je werk te bewaren.",
   "toolsTreeTitle": "Fylogenetische boom",
   "toolsTreeDesc": "Newick-bestanden parsen, rechthoekige of cirkelvormige bomen opmaken, kleuren per groep en publicatieklaar exporteren",
+  "toolsDataTitle": "Datastudio",
+  "toolsDataDesc": "Plak of importeer een tabel, bereken beschrijvende statistiek en groepsvergelijkingen en maak direct exporteerbare grafieken",
   "treeInputTitle": "Boominvoer",
   "treePastePh": "Plak Newick-tekst of sleep een .nwk-bestand...",
   "treeLoadBtn": "Boom laden",
