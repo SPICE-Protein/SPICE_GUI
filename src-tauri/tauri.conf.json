@@ -32,10 +32,21 @@
     "targets": "all",
     "fileAssociations": [
       {
-        "ext": ["spicedata"],
+        "ext": [
+          "spicedata"
+        ],
         "name": "SPICE Data",
         "description": "SPICE Data Studio document",
         "mimeType": "application/x-spice-data",
+        "role": "Editor"
+      },
+      {
+        "ext": [
+          "spicefig"
+        ],
+        "name": "SPICE Figure",
+        "description": "SPICE Figure Studio document",
+        "mimeType": "application/x-spice-figure",
         "role": "Editor"
       }
     ],

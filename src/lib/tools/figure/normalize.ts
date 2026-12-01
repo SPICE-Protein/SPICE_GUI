@@ -1,7 +1,7 @@
 // Sanitising layer for Figure Studio documents.
 //
-// Documents arrive as untrusted JSON: local `.spicefig` files, clipboard
-// payloads and autosaved drafts from older releases. This module validates the
+// Documents arrive as untrusted data: the JSON inside a `.spicefig` container,
+// legacy JSON files, clipboard payloads and autosaved drafts from older releases. This module validates the
 // envelope, clamps every numeric field into a renderable range, drops malformed
 // nodes and repairs dangling group references. Nothing here touches the DOM.
 import {
@@ -464,12 +464,12 @@ export function normalizeFigureDocument(value: unknown): FigureDocument | null {
   };
 }
 
-/** Pretty JSON suitable for a `.spicefig` download. */
+/** Pretty JSON for drafts, the project document and reproducibility bundles. */
 export function figureDocumentJson(doc: FigureDocument): string {
   return JSON.stringify(doc, null, 2);
 }
 
-/** Parse a `.spicefig` text payload, returning null on invalid JSON. */
+/** Parse a legacy JSON `.spicefig` or draft payload, returning null on invalid JSON. */
 export function parseFigureDocumentText(text: string): FigureDocument | null {
   if (typeof text !== 'string' || !text.trim()) return null;
   try {

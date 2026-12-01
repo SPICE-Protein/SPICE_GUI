@@ -210,6 +210,21 @@ describe('Figure Studio', () => {
     );
   });
 
+  it('opens a legacy JSON .spicefig document through the file input', async () => {
+    await uploadTo('figure-file-input', './e2e/fixtures/legacy-figure.spicefig');
+    await browser.waitUntil(
+      async () => (await (await expectTestId('figure-name')).getValue()) === 'E2E reopened figure',
+      { timeout: 10000, timeoutMsg: 'legacy .spicefig was not opened' },
+    );
+    await waitForNodeCount(1);
+    const text = await browser.execute(() =>
+      Array.from(document.querySelectorAll('[data-testid="figure-node"]'))
+        .map((node) => node.textContent ?? '')
+        .join(' '),
+    );
+    expect(text).toContain('Reopened');
+  });
+
   it('imports a Mermaid flowchart as editable nodes', async () => {
     const baseline = await nodeCount();
     await clickTestId('figure-import-vector');

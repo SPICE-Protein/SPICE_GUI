@@ -54,7 +54,7 @@
   import { createNode, incomingEdges, inputArity, nextNodeId, starterGraph } from './graph';
   import { createGraphCache, executeGraph, type GraphContext, type GraphOutput } from './graphRun';
   import { runTableScript } from './tableScript';
-  import { DATA_OPEN_EVENT, takePendingDataPath } from './pendingDoc';
+  import { DOCUMENT_OPEN_EVENT, takePendingDocument } from '$lib/tools/shared/pendingDocument';
   import {
     defaultDataProject,
     normalizeDataProject,
@@ -182,13 +182,13 @@
     // A double-clicked .spicedata file arrives through the root layout, which
     // queues it and dispatches this event once Data Studio is showing.
     const consumePending = () => {
-      const path = takePendingDataPath();
+      const path = takePendingDocument('data');
       if (path) void openDataPath(path);
     };
-    window.addEventListener(DATA_OPEN_EVENT, consumePending);
-    const initial = takePendingDataPath();
+    window.addEventListener(DOCUMENT_OPEN_EVENT, consumePending);
+    const initial = takePendingDocument('data');
     if (initial) void openDataPath(initial);
-    return () => window.removeEventListener(DATA_OPEN_EVENT, consumePending);
+    return () => window.removeEventListener(DOCUMENT_OPEN_EVENT, consumePending);
   });
 
   $effect(() => {

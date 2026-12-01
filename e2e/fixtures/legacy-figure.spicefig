@@ -1,0 +1,42 @@
+{
+  "format": "SPICE_FIGURE",
+  "version": 1,
+  "name": "E2E reopened figure",
+  "widthMm": 90,
+  "heightMm": 120,
+  "background": "#ffffff",
+  "grid": { "show": true, "snap": true, "sizeMm": 2 },
+  "nodes": [
+    {
+      "id": "node_e2e_text",
+      "type": "text",
+      "name": "Reopened label",
+      "x": 10,
+      "y": 12,
+      "w": 120,
+      "h": 30,
+      "rotation": 0,
+      "opacity": 1,
+      "locked": false,
+      "hidden": false,
+      "fill": "#ffffff",
+      "stroke": "#000000",
+      "strokeWidth": 0,
+      "dash": "solid",
+      "cornerRadius": 0,
+      "text": "Reopened",
+      "fontFamily": "Arial",
+      "fontSize": 9,
+      "fontWeight": 400,
+      "italic": false,
+      "align": "left",
+      "lineHeight": 1.2,
+      "padding": 2,
+      "color": "#000000",
+      "background": "#ffffff"
+    }
+  ],
+  "groups": [],
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "updatedAt": "2026-01-01T00:00:00.000Z"
+}

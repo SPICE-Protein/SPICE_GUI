@@ -11,7 +11,7 @@
   import { aiState } from '$lib/ui/aiState.svelte.ts';
   import AiCopilot from '$lib/ui/AiCopilot.svelte';
   import SpdInspector from '$lib/spd/SpdInspector.svelte';
-  import { requestDataDocument } from '$lib/tools/data/pendingDoc';
+  import { documentKindOf, requestDocument, routeForDocument } from '$lib/tools/shared/pendingDocument';
   import 'svelte-multistyle-ui/theme.css';
   import '../lib/app.css';
 
@@ -42,6 +42,15 @@
     document.title = 'SPICE GUI';
   }
 
+  // Route a document opened from Finder to the tool that owns its extension.
+  function openDocumentFromOs(path: string): void {
+    const kind = documentKindOf(path);
+    if (!kind) return;
+    requestDocument(path);
+    const route = routeForDocument(kind);
+    if (!window.location.pathname.startsWith(route)) void goto(route);
+  }
+
   onMount(() => {
     // E2E-only frontend bridge for @wdio/tauri-service. The build script sets
     // VITE_WDIO_E2E=1, so release bundles never import the test plugin.
@@ -57,17 +66,13 @@
         .then(async ({ listen }) => {
           await listen<string[]>('document-open', (event) => {
             const path = event.payload?.[0];
-            if (!path) return;
-            requestDataDocument(path);
-            if (!window.location.pathname.startsWith('/tools/data')) void goto('/tools/data');
+            if (path) openDocumentFromOs(path);
           });
         })
         .catch(() => {});
       void backend.takePendingDocuments().then((result) => {
         const path = result.data?.[0];
-        if (!path) return;
-        requestDataDocument(path);
-        if (!window.location.pathname.startsWith('/tools/data')) void goto('/tools/data');
+        if (path) openDocumentFromOs(path);
       });
     }
 

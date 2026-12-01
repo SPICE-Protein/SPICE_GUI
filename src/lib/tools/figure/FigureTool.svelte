@@ -62,7 +62,9 @@
     zoomToFit,
     type AlignMode
   } from './geometry';
-  import { figureDocumentJson, parseFigureDocumentText } from './normalize';
+  import { parseFigureDocumentText } from './normalize';
+  import { encodeFigureFile, readFigureFile } from './container';
+  import { DOCUMENT_OPEN_EVENT, takePendingDocument } from '$lib/tools/shared/pendingDocument';
   import {
     citationMarkdown,
     exportPdfFile,
@@ -430,16 +432,39 @@
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      const parsed = parseFigureDocumentText(String(reader.result ?? ''));
-      if (!parsed) {
-        pushToast('error', fm.figInvalidFile());
-        return;
-      }
-      if (!confirmDiscard()) return;
-      adoptDocument(parsed, true);
+      void (async () => {
+        const parsed = await readFigureFile(new Uint8Array(reader.result as ArrayBuffer));
+        if (!parsed) {
+          pushToast('error', fm.figInvalidFile());
+          return;
+        }
+        if (!confirmDiscard()) return;
+        adoptDocument(parsed, true);
+      })();
     };
     reader.onerror = () => pushToast('error', fm.figInvalidFile());
-    reader.readAsText(file);
+    reader.readAsArrayBuffer(file);
+  }
+
+  function consumePendingFigure(): void {
+    const path = takePendingDocument('figure');
+    if (path) void openFigurePath(path);
+  }
+
+  // A `.spicefig` opened from Finder arrives through the root layout.
+  async function openFigurePath(path: string): Promise<void> {
+    const result = await backend.readDocument(path);
+    if (!result.data) {
+      pushToast('error', fm.figInvalidFile(), result.error);
+      return;
+    }
+    const parsed = await readFigureFile(result.data.data);
+    if (!parsed) {
+      pushToast('error', fm.figInvalidFile());
+      return;
+    }
+    if (!confirmDiscard()) return;
+    adoptDocument(parsed, true);
   }
 
   // ---------------------------------------------------------- node actions
@@ -1074,6 +1099,9 @@
     aiState.onUndoAiChange = aiUndoOwned;
     window.addEventListener('beforeunload', flushDraft);
     document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener(DOCUMENT_OPEN_EVENT, consumePendingFigure);
+    const pendingFigure = takePendingDocument('figure');
+    if (pendingFigure) void openFigurePath(pendingFigure);
     if (capture) void captureToProject();
   });
 
@@ -1087,6 +1115,7 @@
     }
     window.removeEventListener('beforeunload', flushDraft);
     document.removeEventListener('visibilitychange', onVisibilityChange);
+    window.removeEventListener(DOCUMENT_OPEN_EVENT, consumePendingFigure);
   });
 
   function flushDraft() {
@@ -1280,7 +1309,7 @@
     busy = 'save';
     try {
       const current = snapshotDoc();
-      const result = await backend.saveExport(standaloneFigureName(current), figureDocumentJson(current));
+      const result = await backend.saveExport(standaloneFigureName(current), await encodeFigureFile(current));
       if (result.data?.saved) {
         savedJson = JSON.stringify(current);
         pushToast('success', fm.figSaved(), result.data.path);

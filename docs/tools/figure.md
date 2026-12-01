@@ -20,7 +20,7 @@ Use Figure Studio when the figure is more than one panel: a gel plus a blot plus
 | Poster A0 | 841 × 1189 mm |
 | Square | 120 × 120 mm |
 
-`Open figure` loads a Figure Studio document. `Save` and `Save as` write the project JSON. The document panel also exposes `Page size`, `Width`, `Height`, `Background`, `Figure name`, and `Grid size`; grid and snap can be toggled from the toolbar.
+`Open figure` loads a Figure Studio document, including plain JSON and `.figure.json` files written by older releases. `Save` and `Save as` write a `.spicefig` document: a binary container (magic `SPFG`, gzip when that is smaller) whose JSON part holds nodes, text, chart data and asset references, while every raster image travels once as its own length-prefixed binary record instead of a base64 string copied through the JSON. The document panel also exposes `Page size`, `Width`, `Height`, `Background`, `Figure name`, and `Grid size`; grid and snap can be toggled from the toolbar.
 
 Templates set up a layout quickly: `Single column`, `Double column`, `Slide 16:9`, `Graphical abstract`, `Mechanism`, `Workflow`, `Comparison`, and `Timeline`. A template is a starting arrangement; every element remains editable.
 
