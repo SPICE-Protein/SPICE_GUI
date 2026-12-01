@@ -133,6 +133,9 @@ pub fn run() {
     app.run(|handle, event| {
         // macOS delivers documents opened from Finder as a RunEvent; forward
         // the paths so Data Studio can load a .spicedata the user double-clicked.
+        // `Opened` does not exist on the Windows and Linux event loops, so the
+        // arm is compiled only where the runtime can emit it.
+        #[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
         if let tauri::RunEvent::Opened { urls } = event {
             use tauri::{Emitter, Manager};
             let paths: Vec<String> = urls
@@ -151,5 +154,8 @@ pub fn run() {
                 let _ = handle.emit("document-open", paths);
             }
         }
+
+        #[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "android")))]
+        let _ = (handle, event);
     });
 }
