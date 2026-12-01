@@ -210,6 +210,28 @@ describe('Figure Studio', () => {
     );
   });
 
+  it('keeps text inside its text box', async () => {
+    await clickTestId('figure-add-text');
+    const geometry = await browser.execute(() => {
+      const textNodes = document.querySelectorAll('[data-testid="figure-node"][data-node-type="text"]');
+      const group = textNodes[textNodes.length - 1];
+      const text = group?.querySelector('text');
+      const frame = document.querySelector('.selection-overlay rect');
+      if (!text || !frame) throw new Error('text node or selection frame missing');
+      const box = text.getBBox();
+      return {
+        boxTop: Number(frame.getAttribute('y')),
+        boxBottom: Number(frame.getAttribute('y')) + Number(frame.getAttribute('height')),
+        textTop: box.y,
+        textBottom: box.y + box.height,
+      };
+    });
+    // Glyphs are drawn from an alphabetic baseline, so the ink starts a few
+    // pixels below the box top instead of hanging above it.
+    expect(geometry.textTop).toBeGreaterThan(geometry.boxTop);
+    expect(geometry.textBottom).toBeLessThan(geometry.boxBottom);
+  });
+
   it('opens a legacy JSON .spicefig document through the file input', async () => {
     await uploadTo('figure-file-input', './e2e/fixtures/legacy-figure.spicefig');
     await browser.waitUntil(

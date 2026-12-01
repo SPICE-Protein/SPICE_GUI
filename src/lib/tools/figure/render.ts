@@ -4,6 +4,7 @@
 // document.
 import {
   PT_TO_PX,
+  TEXT_ASCENT_EM,
   documentHeightPx,
   documentWidthPx,
   type AssetNode,
@@ -205,11 +206,12 @@ function renderTextNode(node: TextNode): string[] {
   const anchor = node.align === 'center' ? 'middle' : node.align === 'right' ? 'end' : 'start';
   const x =
     node.align === 'center' ? node.x + node.w / 2 : node.align === 'right' ? node.x + node.w - padding : node.x + padding;
+  const firstBaseline = node.y + padding + fontPx * TEXT_ASCENT_EM;
   const lines = node.text.split('\n');
   const tspans = (lines.length ? lines : [''])
     .map(
       (line, index) =>
-        `<tspan ${attrs({ x: num(x), y: num(node.y + padding + index * lineStep) })}>${escapeXml(line)}</tspan>`,
+        `<tspan ${attrs({ x: num(x), y: num(firstBaseline + index * lineStep) })}>${escapeXml(line)}</tspan>`,
     )
     .join('');
   out.push(
@@ -220,7 +222,6 @@ function renderTextNode(node: TextNode): string[] {
       'font-style': node.italic ? 'italic' : undefined,
       'text-anchor': anchor,
       fill: isNone(node.color) ? 'none' : node.color,
-      'dominant-baseline': 'text-before-edge',
       'xml:space': 'preserve',
     })}>${tspans}</text>`,
   );

@@ -25,6 +25,7 @@
   import { fm } from './messages';
   import {
     PT_TO_PX,
+    TEXT_ASCENT_EM,
     clamp,
     createEllipseNode,
     createLineNode,
@@ -840,19 +841,20 @@
                   : text.align === 'right'
                     ? text.x + text.w - text.padding
                     : text.x + text.padding}
-              {@const lineStep = text.fontSize * PT_TO_PX * Math.max(0.5, text.lineHeight)}
+              {@const fontPx = text.fontSize * PT_TO_PX}
+              {@const lineStep = fontPx * Math.max(0.5, text.lineHeight)}
+              {@const firstBaseline = text.y + text.padding + fontPx * TEXT_ASCENT_EM}
               <text
                 font-family={text.fontFamily}
-                font-size={text.fontSize * PT_TO_PX}
+                font-size={fontPx}
                 font-weight={text.fontWeight}
                 font-style={text.italic ? 'italic' : undefined}
                 text-anchor={textAnchor(text.align)}
                 fill={isNone(text.color) ? 'none' : text.color}
-                dominant-baseline="text-before-edge"
                 xml:space="preserve"
               >
                 {#each text.text.split('\n') as line, index (index)}
-                  <tspan x={textX} y={text.y + text.padding + index * lineStep}>{line}</tspan>
+                  <tspan x={textX} y={firstBaseline + index * lineStep}>{line}</tspan>
                 {/each}
               </text>
             {:else if node.type === 'asset'}

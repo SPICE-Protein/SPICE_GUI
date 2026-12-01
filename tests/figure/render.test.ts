@@ -139,9 +139,10 @@ describe('renderSvg text', () => {
     expect(svg).toContain('>A &amp; &lt;B&gt;</tspan>');
     // Background rect covers the node box.
     expect(svg).toContain('fill="#ffeecc"');
-    // First line sits at y + padding, the second one line-height later.
-    expect(svg).toContain('x="100" y="24"');
-    expect(svg).toContain('x="100" y="44"');
+    // Baselines: y + padding + ascent (0.9 em of 16 px), then one line-height apart.
+    expect(svg).toContain('x="100" y="38.4"');
+    expect(svg).toContain('x="100" y="58.4"');
+    expect(svg).not.toContain('text-before-edge');
   });
 
   it('supports right alignment and empty text', () => {
@@ -153,8 +154,7 @@ describe('renderSvg text', () => {
     doc.nodes = [text];
     const svg = svgFor(doc);
     expect(svg).toContain('text-anchor="end"');
-    expect(svg).toContain('x="105" y="25"');
-    expect(svg).toContain('<tspan x="105" y="25"></tspan>');
+    expect(svg).toContain('<tspan x="105" y="39.4"></tspan>');
   });
 });
 

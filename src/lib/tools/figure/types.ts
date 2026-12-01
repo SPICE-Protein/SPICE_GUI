@@ -9,6 +9,11 @@ export const FIGURE_VERSION = 1;
 export const MM_TO_PX = 96 / 25.4;
 export const PX_TO_MM = 25.4 / 96;
 export const PT_TO_PX = 96 / 72;
+/** Distance from the top of a line's em box to its alphabetic baseline, in
+ *  ems. `dominant-baseline="text-before-edge"` is not honoured by every WebKit
+ *  build the desktop shell ships, so text is positioned from an explicit
+ *  alphabetic baseline instead. */
+export const TEXT_ASCENT_EM = 0.9;
 
 export type FigureNodeType =
   | 'rect'
