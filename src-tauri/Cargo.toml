@@ -1,9 +1,12 @@
 [package]
 name = "spice_gui"
-version = "0.6.0"
+version = "0.6.1"
 description = "SPICE — Sequence-Protein Interaction under Conditional Environments (Tauri GUI)"
 authors = ["RedElectricity"]
 edition = "2021"
+# `spice-stats` is a second binary (the Data Studio CLI); without this, `cargo run`
+# is ambiguous and Tauri's bundler can pick the wrong executable for the app.
+default-run = "spice_gui"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 

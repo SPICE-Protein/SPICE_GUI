@@ -1,7 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "SPICE GUI",
-  "version": "0.6.0",
+  "mainBinaryName": "spice_gui",
+  "version": "0.6.1",
   "identifier": "com.spice.gui",
   "build": {
     "beforeDevCommand": "pnpm dev",

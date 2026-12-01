@@ -6427,7 +6427,7 @@ dependencies = [
 
 [[package]]
 name = "spice_gui"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "anofox-ml-cluster",
  "anofox-ml-core",
