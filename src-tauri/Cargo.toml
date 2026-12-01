@@ -41,7 +41,7 @@ spice_engine = { git = "https://github.com/SPICE-Protein/spice_engine.git" }
 na_seq = "0.3.15"
 
 # ---- ONNX runtime (inference of the pre-train model) ----
-ort = "2.0.0-rc.13"
+ort = "2.0.0-rc.15"
 ndarray = "0.17"
 
 # ---- model download (settings panel) ----

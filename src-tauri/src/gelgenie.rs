@@ -83,7 +83,7 @@ pub struct GelGenieSession {
 
 impl GelGenieSession {
     pub fn load(path: &std::path::Path) -> Result<Self, String> {
-        let session = ort::session::Session::builder()
+        let session = ort::session::Session::builder(crate::ort_env::environment()?)
             .map_err(|e| format!("ort builder: {e}"))?
             .with_optimization_level(ort::session::builder::GraphOptimizationLevel::Level3)
             .map_err(|e| format!("ort opt: {e}"))?

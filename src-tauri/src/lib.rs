@@ -2,6 +2,7 @@
 // Wraps the Rust `spice_engine` MD core + the ONNX pre-train model (`ort`).
 
 mod onnx;
+mod ort_env;
 mod files;
 mod gel;
 mod gelgenie;
