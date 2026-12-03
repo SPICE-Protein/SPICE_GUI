@@ -39,6 +39,7 @@ export interface SgdsLibrary {
     folders: number;
     threads: number;
     boards: number;
+    inventory?: number;
   };
 }
 
@@ -170,4 +171,121 @@ export interface SgdsUploadInput {
   bytes: Uint8Array;
   folderId?: string | null;
   note?: string;
+}
+
+export interface SgdsBoardColumn {
+  id: string;
+  name: string;
+  color: string;
+  wip_limit: number | null;
+  dod: string;
+  done: boolean;
+}
+
+export interface SgdsBoard {
+  id: string;
+  library_id: string;
+  name: string;
+  columns: SgdsBoardColumn[];
+  swimlane: 'none' | 'priority' | 'assignee';
+  task_count: number;
+  created_by: string;
+  created_by_name?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SgdsTask {
+  id: string;
+  board_id: string;
+  column_id: string;
+  position: number;
+  title: string;
+  description: string;
+  priority: 'low' | 'normal' | 'high' | 'urgent';
+  labels: string[];
+  assignee: { id: string; display_name: string } | null;
+  start_date: string | null;
+  due_date: string | null;
+  links: Record<string, string>;
+  checklist: Array<{ id: string; text: string; done: boolean }>;
+  rev: number;
+  archived: boolean;
+  comment_count: number;
+  created_by: string;
+  created_by_name: string;
+  updated_by: string;
+  updated_by_name: string;
+  created_at: string;
+  updated_at: string;
+  completed_at: string | null;
+}
+
+export interface SgdsBoardDetail {
+  board: SgdsBoard;
+  tasks: SgdsTask[];
+  role: 'owner' | 'editor' | 'viewer';
+}
+
+export interface SgdsTaskComment {
+  id: string;
+  task_id: string;
+  author: SgdsUserBrief;
+  body: string;
+  deleted: boolean;
+  created_at: string;
+  edited_at: string | null;
+}
+
+export type SgdsInventoryKind = 'strain' | 'plasmid' | 'primer' | 'reagent' | 'sample';
+export type SgdsInventoryStatus = 'available' | 'low' | 'depleted' | 'quarantine' | 'archived';
+export type SgdsInventoryQc = 'untested' | 'passed' | 'failed';
+
+export interface SgdsInventoryItem {
+  id: string;
+  library_id: string;
+  kind: SgdsInventoryKind;
+  name: string;
+  alias: string;
+  description: string;
+  organism: string;
+  genotype: string;
+  sequence: string;
+  concentration: number | null;
+  concentration_unit: string;
+  quantity: number;
+  quantity_unit: string;
+  location: { freezer?: string; rack?: string; box?: string; position?: string };
+  status: SgdsInventoryStatus;
+  qc: SgdsInventoryQc;
+  tags: string[];
+  parent_ids: string[];
+  project_id: string;
+  doc_id: string;
+  created_by: string;
+  updated_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SgdsInventoryInput {
+  id?: string;
+  kind: SgdsInventoryKind;
+  name: string;
+  alias?: string;
+  description?: string;
+  organism?: string;
+  genotype?: string;
+  sequence?: string;
+  concentration?: number | null;
+  concentration_unit?: string;
+  quantity?: number;
+  quantity_unit?: string;
+  location?: { freezer?: string; rack?: string; box?: string; position?: string };
+  status?: SgdsInventoryStatus;
+  qc?: SgdsInventoryQc;
+  tags?: string[];
+  parent_ids?: string[];
+  project_id?: string;
+  doc_id?: string;
 }

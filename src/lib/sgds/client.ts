@@ -7,15 +7,21 @@ import { invoke } from '@tauri-apps/api/core';
 import { isTauri } from '$lib/backend/api';
 import { base64ToBytes, bytesToBase64 } from '$lib/tools/shared/canvas';
 import type {
+  SgdsBoard,
+  SgdsBoardDetail,
   SgdsContent,
   SgdsDocument,
   SgdsDocumentVersion,
   SgdsFolder,
   SgdsFolderTree,
+  SgdsInventoryInput,
+  SgdsInventoryItem,
   SgdsLibrary,
   SgdsLock,
   SgdsPost,
   SgdsServerInfo,
+  SgdsTask,
+  SgdsTaskComment,
   SgdsThread,
   SgdsThreadCategory,
   SgdsThreadDetail,
@@ -440,5 +446,105 @@ export class SgdsClient {
 
   updateThread(threadId: string, patch: { title?: string; solved?: boolean; pinned?: boolean }): Promise<{ thread: SgdsThread }> {
     return this.json('PATCH', `/threads/${encodeURIComponent(threadId)}`, patch);
+  }
+
+  async listBoards(libraryId: string): Promise<SgdsBoard[]> {
+    const payload = await this.json<{ boards: SgdsBoard[] }>(
+      'GET',
+      `/libraries/${encodeURIComponent(libraryId)}/boards`,
+    );
+    return payload.boards ?? [];
+  }
+
+  getBoard(boardId: string): Promise<SgdsBoardDetail> {
+    return this.json('GET', `/boards/${encodeURIComponent(boardId)}`);
+  }
+
+  async createBoard(
+    libraryId: string,
+    input: { name: string; swimlane?: 'none' | 'priority' | 'assignee' },
+  ): Promise<{ board: SgdsBoard }> {
+    return this.json('POST', `/libraries/${encodeURIComponent(libraryId)}/boards`, input);
+  }
+
+  deleteBoard(boardId: string): Promise<{ ok: boolean }> {
+    return this.json('DELETE', `/boards/${encodeURIComponent(boardId)}`);
+  }
+
+  createTask(
+    boardId: string,
+    input: {
+      title: string;
+      column_id: string;
+      description?: string;
+      priority?: SgdsTask['priority'];
+      labels?: string[];
+      due_date?: string | null;
+    },
+  ): Promise<{ task: SgdsTask }> {
+    return this.json('POST', `/boards/${encodeURIComponent(boardId)}/tasks`, input);
+  }
+
+  updateTask(
+    taskId: string,
+    input: { rev: number; title?: string; description?: string; priority?: SgdsTask['priority']; labels?: string[] },
+  ): Promise<{ task: SgdsTask }> {
+    return this.json('PATCH', `/tasks/${encodeURIComponent(taskId)}`, input);
+  }
+
+  moveTask(
+    taskId: string,
+    input: { rev: number; column_id: string; position?: number; force?: boolean },
+  ): Promise<{ task: SgdsTask }> {
+    return this.json('POST', `/tasks/${encodeURIComponent(taskId)}/move`, input);
+  }
+
+  deleteTask(taskId: string): Promise<{ ok: boolean }> {
+    return this.json('DELETE', `/tasks/${encodeURIComponent(taskId)}`);
+  }
+
+  async listComments(taskId: string): Promise<SgdsTaskComment[]> {
+    const payload = await this.json<{ comments: SgdsTaskComment[] }>(
+      'GET',
+      `/tasks/${encodeURIComponent(taskId)}/comments`,
+    );
+    return payload.comments ?? [];
+  }
+
+  createComment(taskId: string, body: string): Promise<{ comment: SgdsTaskComment }> {
+    return this.json('POST', `/tasks/${encodeURIComponent(taskId)}/comments`, { body });
+  }
+
+  async listInventory(libraryId: string): Promise<SgdsInventoryItem[]> {
+    const payload = await this.json<{ items: SgdsInventoryItem[] }>(
+      'GET',
+      `/libraries/${encodeURIComponent(libraryId)}/inventory`,
+    );
+    return payload.items ?? [];
+  }
+
+  createInventoryItem(
+    libraryId: string,
+    input: SgdsInventoryInput,
+  ): Promise<{ item: SgdsInventoryItem }> {
+    return this.json('POST', `/libraries/${encodeURIComponent(libraryId)}/inventory`, input);
+  }
+
+  updateInventoryItem(
+    itemId: string,
+    input: Partial<Omit<SgdsInventoryInput, 'id'>>,
+  ): Promise<{ item: SgdsInventoryItem }> {
+    return this.json('PATCH', `/inventory/${encodeURIComponent(itemId)}`, input);
+  }
+
+  deleteInventoryItem(itemId: string): Promise<{ ok: boolean }> {
+    return this.json('DELETE', `/inventory/${encodeURIComponent(itemId)}`);
+  }
+
+  importInventory(
+    libraryId: string,
+    items: SgdsInventoryInput[],
+  ): Promise<{ items: SgdsInventoryItem[]; count: number }> {
+    return this.json('POST', `/libraries/${encodeURIComponent(libraryId)}/inventory/import`, { items });
   }
 }

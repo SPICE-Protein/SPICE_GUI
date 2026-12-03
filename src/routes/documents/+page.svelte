@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
-  import { Server, Folder, MessageSquare, RefreshCw, ExternalLink, Settings } from 'lucide-svelte';
+  import { Server, Folder, FolderKanban, MessageSquare, RefreshCw, ExternalLink, Settings } from 'lucide-svelte';
   import { aiState } from '$lib/ui/aiState.svelte.ts';
   import Toaster from '$lib/ui/Toaster.svelte';
   import { openUrl } from '@tauri-apps/plugin-opener';
@@ -10,8 +10,9 @@
   import { initSgds, refreshSgds, sgdsState } from '$lib/sgds/store.svelte';
   import DocumentBrowser from '$lib/sgds/DocumentBrowser.svelte';
   import ThreadsPanel from '$lib/sgds/ThreadsPanel.svelte';
+  import BoardsPanel from '$lib/sgds/BoardsPanel.svelte';
 
-  let tab = $state<'files' | 'threads'>('files');
+  let tab = $state<'files' | 'threads' | 'boards'>('files');
   let retrying = $state(false);
 
   onMount(() => {
@@ -118,6 +119,16 @@
       >
         <MessageSquare size={13} /> {m.sgdsThreads()}
       </button>
+      <button
+        class="docs-tab"
+        class:active={tab === 'boards'}
+        data-testid="sgds-tab-boards"
+        role="tab"
+        aria-selected={tab === 'boards'}
+        onclick={() => (tab = 'boards')}
+      >
+        <FolderKanban size={13} /> {m.sgdsBoards()}
+      </button>
       <span class="docs-tab-fill"></span>
       <span class="docs-error" data-testid="sgds-page-error">{sgdsState.error ?? ''}</span>
     </div>
@@ -125,8 +136,10 @@
     <div class="docs-body">
       {#if tab === 'files'}
         <DocumentBrowser />
-      {:else}
+      {:else if tab === 'threads'}
         <ThreadsPanel />
+      {:else}
+        <BoardsPanel />
       {/if}
     </div>
   {/if}
