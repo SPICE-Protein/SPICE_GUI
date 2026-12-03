@@ -502,8 +502,8 @@ Variant_M5,I32L + L45M + L50M`);
   });
 
   const viewerData = $derived.by(() => {
-    if (pdbText) return null;
-    // Toggle between Head B' (mutated Ca) and Head A / latest MD coordinates
+    // Toggle between Head B' (mutated Ca) and Head A / latest MD coordinates.
+    // An imported PDB renders through Mol*'s own parser until there are coords.
     const coords = viewMutant && folded
       ? folded.coordsMut
       : (stepOut?.coords ?? built?.coords ?? folded?.coords);
@@ -2031,10 +2031,10 @@ Variant_M5,I32L + L45M + L50M`);
 
     <div class="center">
       {#if quickStartOpen}
-        <div class="quickstart-overlay pix-panel">
+        <div class="quickstart-overlay pix-panel" data-testid="protein-quickstart">
           <div class="quickstart-head">
             <span class="pix-title">{m.quickStartTitle()}</span>
-            <button class="pix-btn-reset" onclick={() => quickStartOpen = false}>{m.quickStartClose()}</button>
+            <button class="pix-btn-reset" data-testid="protein-quickstart-close" onclick={() => quickStartOpen = false}>{m.quickStartClose()}</button>
           </div>
           <Divider {...ui} />
           <div class="quickstart-body">
@@ -2047,7 +2047,7 @@ Variant_M5,I32L + L45M + L50M`);
 
       <MolStarViewer
         coordsData={viewerData}
-        pdbText={null}
+        pdbText={viewerData ? null : pdbText}
         highlightRange={selectedResidueRange}
         onResidueHover={(idx) => { hoveredResidueIdx = idx; }}
         pockets={pocketMonitorOpen && metrics?.pocket?.detectedPockets ? metrics.pocket.detectedPockets : []}
@@ -2060,6 +2060,9 @@ Variant_M5,I32L + L45M + L50M`);
         {#if viewerData}
           <span class="pix-led ok" style="width: 8px; height: 8px;"></span>
           {viewMutant ? m.displayMutant({ n: viewerData.seq.length }) : m.displayCaTrace({ n: viewerData.seq.length })}
+        {:else if pdbText}
+          <span class="pix-led ok" style="width: 8px; height: 8px;"></span>
+          {m.displayFull()}
         {:else}
           <span class="pix-led" style="background: var(--pix-border-hi); width: 8px; height: 8px;"></span>
           {m.waitFold()}

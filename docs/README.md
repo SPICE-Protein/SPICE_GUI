@@ -15,7 +15,7 @@ SPICE GUI is a desktop workbench for gene editing, protein work, and bench analy
 - [Protein Workstation](protein-workstation.md) — folding, structure import, MD verification, pockets, phase scans, mutation design, high-throughput screening, and export.
 - [Project Hub](project-hub.md) — projects, embedded documents, journal pages, Presenter, ELN signing, attachments, and backups.
 - [Lab Operations](lab-operations.md) — inventory registry for strains, plasmids, primers, reagents, and samples; protocol templates, runs, and run sheets.
-- [Document Server](document-server.md) — connect to a lab SGDS server, browse shared files, take edit locks, restore versions, and discuss in threads.
+- [Document Server](document-server.md) — connect to a lab SGDS server, browse shared files, take edit locks, restore versions, discuss in threads, and work its task boards.
 - [Lua Scripting](scripting.md) — script the Gene Editor with Lua 5.4: API, built-in scripts, limits, and patch review.
 - [AI Co-Pilot](ai-copilot.md) — endpoint setup, context, structured imports, tools, agent mode, MCP, and audit.
 - [Settings](settings.md) — language, theme, models, SPD, ORCID, database syncs, keymap, and save semantics.

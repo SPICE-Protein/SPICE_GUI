@@ -6,7 +6,8 @@
 // converts them to WebP under docs/images and docs/panels/*/images.
 
 import { mkdirSync } from 'node:fs';
-import { resetApp, goNav, expectTestId, clickTestId, reloadApp } from '../helpers.js';
+import { resetApp, goNav, expectTestId, clickTestId, reloadApp, uploadTo } from '../helpers.js';
+import { SGDS_MOCK_TOKEN, SGDS_MOCK_URL } from '../sgdsMock.js';
 
 const enabled = process.env.SPICE_DOCS_SCREENSHOTS === '1';
 const OUT_DIR = 'build/docs-shots';
@@ -320,6 +321,19 @@ async function seed(key, value) {
   );
 }
 
+// Point the app at the local SGDS stand-in so the lab shot shows the
+// server-sharing row. The mock answers every endpoint the client touches.
+async function seedSgdsConnection() {
+  await browser.execute(
+    (url, token) => {
+      localStorage.setItem('spice_sgds_base_url', url);
+      localStorage.setItem('spice_sgds_token', token);
+    },
+    SGDS_MOCK_URL,
+    SGDS_MOCK_TOKEN,
+  );
+}
+
 async function closeMenus() {
   await browser.execute(() => document.body.click());
   await browser.pause(150);
@@ -400,12 +414,74 @@ if (enabled) {
 (enabled ? describe : describe.skip)('Docs screenshots', () => {
   before(setWindow);
 
+  // The images at the top of README and the workspace chapters. Each one gets
+  // the same demo state a new install sees, so the shots stay reproducible.
+  it('captures the workspace overview', async function () {
+    this.timeout(180000);
+    await resetApp();
+    await shot('welcome');
+
+    await goNav('gene');
+    await expectTestId('gene-workbench');
+    await browser.pause(1200);
+    await closeAiPanel();
+    await clickTestId('gene-enzyme-panel-close');
+    await shot('gene-editor');
+
+    await goNav('protein');
+    await expectTestId('protein-workbench');
+    await clickTestId('protein-quickstart-close');
+    await uploadTo('protein-pdb-input', './e2e/fixtures/1CRN.pdb');
+    const log = await $('.log');
+    await browser.waitUntil(
+      async () => (await log.getText()).includes('Loaded PDB: 1CRN.pdb'),
+      { timeout: 20000, timeoutMsg: 'PDB import was not logged' },
+    );
+    const status = await $('.center-status');
+    await browser.waitUntil(
+      async () => (await status.getText()).includes('full structure'),
+      { timeout: 20000, timeoutMsg: 'the imported structure never reached the viewer' },
+    );
+    await browser.pause(2500);
+    await closeAiPanel();
+    await shot('protein-workbench');
+
+    // Five columns instead of four, so the ninth card is not clipped.
+    try {
+      await browser.setWindowSize(1512, 980);
+    } catch {
+      // Keep the launch size; the grid falls back to four columns.
+    }
+    await goNav('tools');
+    await expectTestId('tools-page');
+    await shot('tools-hub');
+    await setWindow();
+
+    await clickTestId('tool-card-figure');
+    await expectTestId('figure-tool');
+    await clickTestId('figure-sidebar-tab-templates');
+    await expectTestId('figure-template-workflow');
+    await clickTestId('figure-template-workflow');
+    await browser.pause(800);
+    await shot('figure-studio');
+
+    await goNav('tools');
+    await expectTestId('tools-page');
+    await clickTestId('tool-card-data');
+    await expectTestId('data-tool');
+    await clickTestId('data-example-grouped');
+    await expectTestId('data-summary');
+    await shot('data-studio');
+  });
+
   it('captures the Lab inventory and primer tools', async () => {
     await resetApp();
     await seed('spice_inventory_items', INVENTORY_ITEMS);
+    await seedSgdsConnection();
     await reloadApp();
     await goNav('lab');
     await expectTestId('lab-page');
+    await expectTestId('inv-share');
     await shot('lab-inventory');
 
     await clickTestId('primer-tools');

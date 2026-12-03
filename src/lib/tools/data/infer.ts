@@ -120,6 +120,9 @@ const EVENT_HEADERS = new Set(['event', 'status', 'dead', 'death', 'failure', 'c
 
 const TRUTH_HEADERS = new Set(['truth', 'label', 'class', 'diagnosis', 'disease', 'outcome', 'response', 'case']);
 
+/** Counters and identifiers that sit beside a measurement, never the measurement itself. */
+const INDEX_HEADERS = new Set(['replicate', 'rep', 'reps', 'id', 'index', 'rownumber', 'well']);
+
 const X_HEADERS = new Set([
   'x',
   'time',
@@ -168,7 +171,11 @@ export function autoView(columns: ColumnInfo[]): AutoView {
 
   const groupColumn = named(GROUP_HEADERS);
   if (groupColumn) {
-    const value = numeric.find((column) => column.index !== groupColumn.index) ?? numeric[0];
+    const measured = (column: ColumnInfo) => !INDEX_HEADERS.has(normalizeHeader(column.name));
+    const value =
+      numeric.find((column) => column.index !== groupColumn.index && measured(column)) ??
+      numeric.find((column) => column.index !== groupColumn.index) ??
+      numeric[0];
     view.mode = 'long';
     view.groupColumn = groupColumn.index;
     view.valueColumn = value.index;

@@ -4575,7 +4575,7 @@ import { Search, Plus, Trash2, GitMerge, FlaskConical as FlaskIcon, CaseSensitiv
     <div use:drag={'.panel-header'} class="floating-panel pix-panel" style="position: absolute; right: 10px; top: 60px; width: 360px; z-index: 62; max-height: 540px; display: flex; flex-direction: column;">
       <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--pix-border); padding-bottom: 4px; margin-bottom: 6px;">
         <span style="font-weight: bold; color: var(--pix-accent-2); font-size: 10.5px;"><Scissors size={12} /> {m.menuCloneEnzymes()}</span>
-        <button class="pix-btn-reset" onclick={() => showEnzymeSelector = false} style="font-size: 11px; color: var(--pix-red); cursor: pointer;">[X]</button>
+        <button class="pix-btn-reset" data-testid="gene-enzyme-panel-close" onclick={() => showEnzymeSelector = false} style="font-size: 11px; color: var(--pix-red); cursor: pointer;">[X]</button>
       </div>
       <div style="flex: 1; overflow-y: auto;">
         <EnzymeSelector {restrictionSites} bind:selectedEnzymes {enzymeDatabase} />

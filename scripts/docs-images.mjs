@@ -19,8 +19,11 @@ const QUALITY = 82;
 // Workspace and bench-tool screenshots live in docs/images; the per-panel
 // captures are embedded by the panel pages and live beside them.
 const PANEL_PREFIXES = ['gene-', 'protein-pane-'];
+// The Gene Editor workspace hero shares the `gene-` prefix with its panels but
+// is embedded as docs/images/gene-editor.webp by the README and the manual.
+const WORKSPACE_NAMES = new Set(['gene-editor']);
 function targetDirFor(base) {
-  return PANEL_PREFIXES.some((prefix) => base.startsWith(prefix))
+  return PANEL_PREFIXES.some((prefix) => base.startsWith(prefix)) && !WORKSPACE_NAMES.has(base)
     ? path.join(root, 'docs', 'panels', 'images')
     : path.join(root, 'docs', 'images');
 }

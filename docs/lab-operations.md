@@ -4,7 +4,7 @@
 
 The **Lab** workspace records what is physically in the lab and what was done with it. It has two tabs: **Inventory** for strains, plasmids, primers, reagents, and samples, and **Protocols** for reusable protocol templates and the runs executed from them. Both export as portable JSON.
 
-![Lab inventory with six items, quantity controls, status badges, and primer Tm values](images/lab-inventory.webp)
+![Lab inventory with six items, quantity controls, status badges, primer Tm values and the Share on server switch](images/lab-inventory.webp)
 
 ## 1. Inventory
 

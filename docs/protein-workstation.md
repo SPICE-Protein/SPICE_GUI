@@ -16,7 +16,7 @@ The page has three resizable columns and a top menu bar. The five right-hand pan
 - **SPICE Engine settings** — **Verify**, **Steps**, **Bias force**, **Equilibrate**, **ΔT**, **ΔpH**, and **Step MD**.
 - **Activity log** — a timestamped record of imports, builds, steps, scans, exports, and errors. The log is not saved across restarts.
 
-**Centre column** is the Mol* viewer. A **SPICE Quick Start Guide** overlay appears on first load; dismiss it when you no longer need it. The status line at the bottom-left reports what is displayed, for example `Showing: Cα trace (129 aa)` or `Waiting for fold / build`.
+**Centre column** is the Mol* viewer. A **SPICE Quick Start Guide** overlay appears on first load; dismiss it when you no longer need it. The status line at the bottom-left reports what is displayed: `Showing: full structure (PDB)` after a structure import, `Showing: Cα trace (129 aa)` after a fold, or `Waiting for fold / build` when the viewer is empty.
 
 **Right column** has six tabs: **Fold**, **MD Engine**, **Molecular Pocket**, **Phase**, **Mutation**, and **HT Screening**. The tab selection is remembered. The pin button on the tab strip opens the **BIOPHYSICS MONITOR (PINNED)** HUD over the bottom of the workspace.
 

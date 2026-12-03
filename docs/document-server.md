@@ -37,15 +37,28 @@ Saving fails if the file changed after the lock was acquired. The app reports th
 
 The version history lists every stored version with size, author, and date. **Restore** creates a new version from the selected one. Restoring requires the edit lock.
 
-## Discussion
+## Threads
 
-The Discussion tab lists threads for the selected library and filters by category or search text. Opening a thread marks it read.
+The Threads tab lists discussions for the selected library and filters by category or search text. Opening a thread marks it read.
 
 - **New discussion** starts a thread with a title, category, and body.
 - **Post** adds a reply. Locked threads reject replies.
 - Authors and library editors can mark a thread solved.
 
 Post bodies render as plain text with line breaks. The SGDS website remains the place for full LMS features and thread management.
+
+## Boards
+
+The Boards tab lists the selected library's boards and opens one as columns of cards. A card shows its priority and labels.
+
+- **New board** creates a board in the current library. Board columns, their WIP limits and their order are set on the server website.
+- Drag a card onto another column to move it. The server rejects a move that would exceed the column's WIP limit.
+- Open a card to change its title, description, column, priority and labels, add a comment, or delete it.
+- Moves and edits send the revision the card was read at. A stale revision is rejected with the fresh card instead of overwriting a newer edit.
+
+## Shared inventory
+
+The lab inventory is one list for the whole server, not a library resource. Turn it on with **Share on server** in Lab; every account then sees the same items here, in the desktop app, and on the server's Inventory page. See [Lab Operations §1.6](lab-operations.md).
 
 ## Store a project on the server
 
@@ -63,4 +76,4 @@ The server account carries the ORCID iD used for ELN signing and exports. Set it
 - The file browser lists up to 500 entries per request and does not page further.
 - Threads are listed up to 200 per request.
 - PDFs and office documents download rather than render inside the workspace.
-- The Document Server workspace does not manage boards, invitations, storage, or server settings.
+- The workspace does not manage invitations, storage, or server settings. Board columns and WIP limits are edited on the server website.

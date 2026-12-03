@@ -87,6 +87,24 @@ describe('autoView', () => {
     expect(auto.chartKind).toBe('bar');
   });
 
+  it('skips a replicate counter when choosing the value column', () => {
+    const auto = autoView(
+      inferColumns(
+        table(
+          ['condition', 'replicate', 'fold_change'],
+          [
+            ['control', '1', '1.02'],
+            ['drug', '2', '0.71']
+          ]
+        ),
+        ','
+      )
+    );
+    expect(auto.view.groupColumn).toBe(0);
+    expect(auto.view.valueColumn).toBe(2);
+    expect(auto.chartKind).toBe('bar');
+  });
+
   it('treats an x-named column as a scatter x axis', () => {
     const auto = autoView(inferColumns(table(['time', 'absorbance'], [['0', '0.1'], ['1', '0.2']]), ','));
     expect(auto.view.mode).toBe('long');

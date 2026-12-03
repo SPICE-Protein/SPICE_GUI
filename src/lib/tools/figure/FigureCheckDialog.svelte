@@ -1,5 +1,7 @@
-// Publication-check dialog for Figure Studio. The editor owns the document and
-// the async image-size probe; this component only renders the issue list.
+<!--
+  Publication-check dialog for Figure Studio. The editor owns the document and
+  the async image-size probe; this component only renders the issue list.
+-->
 <script lang="ts">
 import { AlertTriangle, CheckCircle2, Loader2, ShieldCheck, X } from 'lucide-svelte';
 import { fm } from './messages';

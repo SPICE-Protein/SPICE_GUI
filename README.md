@@ -26,8 +26,8 @@ Fold inference runs through ONNX Runtime and MD verification through the [SPICE 
 | **Protein workbench** | Multi-head fold inference, structure import, all-atom MD verification, stability scans, mutation design, high-throughput screening, mmCIF and `.spicep` export | [Protein](docs/protein-workstation.md) |
 | **Gene editor** | Plasmid maps, sequence editing, features and primers, restriction enzymes, ten cloning methods, PCR, CRISPR, protein and RNA panels, NGS, synthetic-biology QC | [Gene](docs/gene-editor.md) |
 | **Project hub** | One `.spiceproj` container for workspace documents, journal pages, attachments and Presenter mode; ELN signing | [Projects](docs/project-hub.md) |
-| **Lab operations** | Strain, plasmid, primer, reagent and sample inventory; protocol templates, runs and run sheets | [Lab](docs/lab-operations.md) |
-| **Document server** | Optional connection to an SGDS lab server: shared folders, leased editing, versions and threads | [Document server](docs/document-server.md) |
+| **Lab operations** | Strain, plasmid, primer, reagent and sample inventory, shared lab-wide when a Document Server is connected; protocol templates, runs and run sheets | [Lab](docs/lab-operations.md) |
+| **Document server** | Optional connection to an SGDS lab server: shared folders, leased editing, versions, threads, task boards and the lab inventory | [Document server](docs/document-server.md) |
 | **Bench tools** | Nine standalone editors for figures and analysis, each a project document with autosave and publication export | [Bench tools](docs/tools/README.md) |
 | **AI Co-Pilot** | Chat against any OpenAI-compatible endpoint, with workspace context and approval-gated tools | [Co-Pilot](docs/ai-copilot.md) |
 
@@ -42,7 +42,7 @@ Fold inference runs through ONNX Runtime and MD verification through the [SPICE 
 
 ## Download
 
-Installers for Windows (EXE, MSI), macOS (universal DMG), Linux (DEB, RPM) and Android (APK) are on the [releases page](https://github.com/SPICE-Protein/SPICE_GUI/releases/latest).
+Installers for Windows (EXE, MSI), macOS on Apple silicon (DMG), Linux (DEB, RPM) and Android (APK) are on the [releases page](https://github.com/SPICE-Protein/SPICE_GUI/releases/latest).
 
 The macOS package is ad-hoc signed rather than notarised. On first launch, open it from the Finder context menu or clear the quarantine flag with `xattr -dr com.apple.quarantine "/Applications/SPICE GUI.app"`.
 
@@ -92,11 +92,11 @@ Nine utilities share one workflow: paste or import data, adjust the analysis, th
 | [Figure Studio](docs/tools/figure.md) | Vector figures with shapes, text, arrows, NIH BioArt assets and SVG/PNG/PPTX/PDF export |
 | [Data Studio](docs/tools/data.md) | Descriptive statistics, hypothesis tests, regression, clustering, survival, ROC, 26 chart kinds, batch mode |
 
+![Data Studio charting fold change per condition with pairwise significance brackets](docs/images/data-studio.webp)
+
 ## Core workspaces
 
 ### Protein workbench
-
-![Protein workstation with sequence input, Mol* viewer and fold result panel](docs/images/protein-workbench.webp)
 
 - One forward pass reads every trained head: Cα trace, per-position mutation probabilities, design coordinates, environment offset and stability confidence. The distogram is drawn as an expected-distance heatmap and a contact map.
 - Import local PDB/mmCIF files, fetch from RCSB or load PDB-REDO structures; ligand sites are annotated against the active pocket.
@@ -119,8 +119,6 @@ The gene editor is a derivative of [TeselaGen Open Vector Editor](https://github
 
 ### Project hub
 
-![Project hub with journal pages, embedded documents and attachments](docs/images/project-hub.webp)
-
 - A `.spiceproj` file embeds gene, protein and bench-tool documents in full, alongside a multi-page Markdown journal with categories and tags.
 - On disk it is the SPJB binary container, roughly 4× smaller than gzip-JSON with byte-identical float32 restore. Older JSON projects still open.
 - Attachments up to 20 MiB live inside the project with in-app previews; tool previews can be inserted into a journal page as captioned images.
@@ -129,9 +127,11 @@ The gene editor is a derivative of [TeselaGen Open Vector Editor](https://github
 
 ### Lab operations and the document server
 
-Lab Operations records strains, plasmids, primers, reagents and samples, plus protocol templates and the runs executed from them. Both inventory and protocols export as portable JSON. See the [Lab manual](docs/lab-operations.md).
+Lab Operations records strains, plasmids, primers, reagents and samples, plus protocol templates and the runs executed from them. Both inventory and protocols export as portable JSON. With a Document Server connected, **Share on server** turns the inventory into one lab-wide list that every account reads and edits from the desktop or the server website. See the [Lab manual](docs/lab-operations.md).
 
-The optional Document Server workspace connects SPICE GUI to a [SGDS](https://github.com/SPICE-Protein/GUI_Document_Server) lab server. Files stay on the server; the desktop app reads metadata and bytes through an API token. Editing takes a lease, saving writes a new version, and another user sees who holds the file. See the [Document Server manual](docs/document-server.md).
+![Lab inventory with freezer locations, stock controls and the Share on server switch](docs/images/lab-inventory.webp)
+
+The optional Document Server workspace connects SPICE GUI to a [SGDS](https://github.com/SPICE-Protein/GUI_Document_Server) lab server. Files stay on the server; the desktop app reads metadata and bytes through an API token. Editing takes a lease, saving writes a new version, and another user sees who holds the file. The workspace also carries the library's threads and task boards, and the server website adds the same boards plus the shared inventory. See the [Document Server manual](docs/document-server.md).
 
 ## AI Co-Pilot and SPD
 
