@@ -24,6 +24,7 @@
   import type { SpdHealth, SpdUserMe } from '$lib/spd/types';
   import { identityStore } from '$lib/identity/store.svelte';
   import SgdsSettings from '$lib/sgds/SgdsSettings.svelte';
+  import { sgdsState } from '$lib/sgds/store.svelte';
   import {
     GELGENIE_MODEL_URL,
     downloadGelGenie,
@@ -171,6 +172,13 @@
   let spdError = $state<string | null>(null);
   let orcidInput = $state((typeof localStorage !== 'undefined' && localStorage.getItem('spice_orcid')) || '');
   const identity = identityStore;
+
+  function openSgdsAccount() {
+    if (!sgdsState.baseUrl) return;
+    const url = `${sgdsState.baseUrl.replace(/\/$/, '')}/account`;
+    if (isTauri()) void openUrl(url);
+    else window.open(url, '_blank', 'noopener');
+  }
 
   function openSpdSite() {
     const url = 'https://d.spicebio.top';
@@ -773,10 +781,24 @@
 
               <div style="display: flex; flex-direction: column; gap: 4px;">
                 <span class="pix-dim">{m.orcidLabel()}</span>
-                <div style="display: flex; gap: 6px;">
-                  <input class="pix-input" type="text" bind:value={orcidInput} placeholder="0000-0000-0000-0000" style="flex: 1; padding: 4px 6px;" />
-                  <button class="pix-btn-reset" disabled={identity.value.loading} onclick={loadOrcidProfile} style="padding: 4px 12px; background: rgba(255,255,255,0.05); border: 1px solid var(--pix-border);">{identity.value.loading ? m.loading() : m.loadProfile()}</button>
-                </div>
+                {#if sgdsState.connected && sgdsState.me}
+                  {#if sgdsState.me.user.orcid}
+                    <div style="display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap;">
+                      <span class="pix-num good" data-testid="orcid-from-sgds" style="font-size: 10px;">{sgdsState.me.user.orcid}</span>
+                      <span class="pix-dim" style="font-size: 9px;">{m.orcidFromSgds()}</span>
+                    </div>
+                  {:else}
+                    <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                      <span class="pix-dim" style="font-size: 9px;">{m.orcidSgdsHint()}</span>
+                      <button class="pix-btn-reset" data-testid="orcid-open-account" onclick={openSgdsAccount} style="color: var(--pix-cyan); border-color: var(--pix-cyan); font-size: 9px; padding: 1px 6px;">{m.orcidSgdsOpen()}</button>
+                    </div>
+                  {/if}
+                {:else}
+                  <div style="display: flex; gap: 6px;">
+                    <input class="pix-input" type="text" bind:value={orcidInput} placeholder="0000-0000-0000-0000" style="flex: 1; padding: 4px 6px;" />
+                    <button class="pix-btn-reset" disabled={identity.value.loading} onclick={loadOrcidProfile} style="padding: 4px 12px; background: rgba(255,255,255,0.05); border: 1px solid var(--pix-border);">{identity.value.loading ? m.loading() : m.loadProfile()}</button>
+                  </div>
+                {/if}
                 {#if identity.value.profile}<div class="pix-num good" style="font-size: 9px; word-break: break-word;">{identity.value.profile.creditName || [identity.value.profile.givenNames, identity.value.profile.familyName].filter(Boolean).join(' ') || identity.value.profile.orcid}{identity.value.profile.institution ? ` · ${identity.value.profile.institution}` : ''}</div>{/if}
                 {#if identity.value.error}<div class="pix-num bad" style="font-size: 9px; word-break: break-all;">{identity.value.error}</div>{/if}
               </div>

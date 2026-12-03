@@ -4433,5 +4433,8 @@
   "invSyncOffline": "Dokumentservern är inte ansluten.",
   "invSyncFailedTitle": "Lagrets synkronisering misslyckades",
   "invSyncUploadedTitle": "Lagret uppladdat",
-  "invSyncUploadedBody": "{count} poster lades till i det delade biblioteket."
+  "invSyncUploadedBody": "{count} poster lades till i det delade biblioteket.",
+  "orcidFromSgds": "hämtat från ditt SGDS-konto",
+  "orcidSgdsHint": "Ange ORCID på serverns kontosida; SPICE GUI hämtar den vid anslutning.",
+  "orcidSgdsOpen": "Öppna kontosidan"
 }

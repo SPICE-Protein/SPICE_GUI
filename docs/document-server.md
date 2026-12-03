@@ -53,6 +53,10 @@ With a server connected, **Save** on a project that has no local file, and **Sav
 
 After that, **Save** writes a new version of the same server document under an edit lock, so repeated saves do not create copies. The association survives a restart. **Save As** can move the project elsewhere; choosing the local option drops the server association.
 
+## Identity
+
+The server account carries the ORCID iD used for ELN signing and exports. Set it once in the server website under **Account → Profile**; SPICE GUI adopts it on connect and writes it to the local identity store, so a new install does not ask for it again. Clearing the iD on the server leaves the desktop copy alone until it is replaced.
+
 ## Limits
 
 - The GUI does not create libraries or manage members. Use the server website for both.

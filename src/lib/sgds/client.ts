@@ -18,6 +18,7 @@ import type {
   SgdsInventoryItem,
   SgdsLibrary,
   SgdsLock,
+  SgdsMe,
   SgdsPost,
   SgdsServerInfo,
   SgdsTask,
@@ -156,6 +157,15 @@ export class SgdsClient {
 
   serverInfo(): Promise<SgdsServerInfo> {
     return this.json<SgdsServerInfo>('GET', '/server');
+  }
+
+  /** Identity behind the token. The server includes the linked ORCID iD. */
+  me(): Promise<SgdsMe> {
+    return this.json<SgdsMe>('GET', '/auth/me');
+  }
+
+  updateMe(patch: { display_name?: string; orcid?: string | null }): Promise<{ user: SgdsMe['user'] }> {
+    return this.json('PATCH', '/auth/me', patch);
   }
 
   async listLibraries(): Promise<SgdsLibrary[]> {

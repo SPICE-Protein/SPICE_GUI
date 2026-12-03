@@ -4433,5 +4433,8 @@
   "invSyncOffline": "The Document Server is not connected.",
   "invSyncFailedTitle": "Inventory sync failed",
   "invSyncUploadedTitle": "Inventory uploaded",
-  "invSyncUploadedBody": "Added {count} items to the shared library."
+  "invSyncUploadedBody": "Added {count} items to the shared library.",
+  "orcidFromSgds": "synced from your SGDS account",
+  "orcidSgdsHint": "Set ORCID on your server account page; SPICE GUI syncs it when it connects.",
+  "orcidSgdsOpen": "Open account page"
 }

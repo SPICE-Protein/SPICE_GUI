@@ -4433,5 +4433,8 @@
   "invSyncOffline": "ドキュメントサーバーに接続していません。",
   "invSyncFailedTitle": "在庫の同期に失敗しました",
   "invSyncUploadedTitle": "在庫をアップロードしました",
-  "invSyncUploadedBody": "{count} 件を共有ライブラリに追加しました。"
+  "invSyncUploadedBody": "{count} 件を共有ライブラリに追加しました。",
+  "orcidFromSgds": "SGDS アカウントから同期済み",
+  "orcidSgdsHint": "サーバーのアカウントページで ORCID を設定すると、接続時に自動で同期されます。",
+  "orcidSgdsOpen": "アカウントページを開く"
 }

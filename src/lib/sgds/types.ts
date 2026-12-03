@@ -23,6 +23,20 @@ export interface SgdsUserBrief {
   display_name: string;
 }
 
+/** `/api/auth/me` — the account behind the current token. */
+export interface SgdsMe {
+  user: SgdsUserBrief & {
+    role?: 'admin' | 'user';
+    disabled?: boolean;
+    orcid?: string | null;
+    created_at?: string | null;
+    last_login_at?: string | null;
+  };
+  auth?: 'session' | 'token';
+  scopes?: string[];
+  token_id?: string | null;
+}
+
 export interface SgdsLibrary {
   id: string;
   name: string;

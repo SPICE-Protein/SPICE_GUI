@@ -4433,5 +4433,8 @@
   "invSyncOffline": "문서 서버에 연결되어 있지 않습니다.",
   "invSyncFailedTitle": "재고 동기화 실패",
   "invSyncUploadedTitle": "재고 업로드 완료",
-  "invSyncUploadedBody": "공유 라이브러리에 {count}개 항목을 추가했습니다."
+  "invSyncUploadedBody": "공유 라이브러리에 {count}개 항목을 추가했습니다.",
+  "orcidFromSgds": "SGDS 계정에서 동기화됨",
+  "orcidSgdsHint": "서버 계정 페이지에서 ORCID 를 설정하면 연결 시 자동으로 동기화됩니다.",
+  "orcidSgdsOpen": "계정 페이지 열기"
 }

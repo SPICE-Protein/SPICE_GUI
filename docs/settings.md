@@ -78,9 +78,11 @@ The same token authenticates the built-in SPD MCP server used by the AI Co-Pilot
 
 ### 3.2 ORCID
 
-Enter an ORCID iD in the **ORCID iD** field and click **Load profile**. The app accepts a bare iD or an `orcid.org` URL and validates the checksum. On success it shows the credit name and institution and writes the author name for ELN signing.
+With a Document Server connection, the ORCID iD belongs to your server account: set it once under **Account → Profile** on the server website, and SPICE GUI adopts it every time it connects. Settings shows the iD as *synced from your SGDS account* and no longer asks for a second binding. The first connection also uploads an iD that was already bound in this app, so existing installs do not have to re-enter it.
 
-The profile is re-fetched when Settings opens and when the Gene Editor mounts. There is no periodic refresh. If the public ORCID API is unreachable, signing is blocked until the profile resolves.
+Without a server connection, enter an ORCID iD in the **ORCID iD** field and click **Load profile**. The app accepts a bare iD or an `orcid.org` URL and validates the checksum. On success it shows the credit name and institution and writes the author name for ELN signing.
+
+The server stores the iD; the public profile (credit name, institution) is fetched from `pub.orcid.org` and kept locally. Both are re-fetched when Settings opens, when the Gene Editor mounts, and when the Document Server reconnects. There is no periodic refresh. If the public ORCID API is unreachable, signing is blocked until the profile resolves; the iD itself still travels with the account.
 
 ### 3.3 Document Server
 
@@ -164,7 +166,7 @@ Default bindings include `Mod+Z` undo, `Mod+Shift+Z` redo, `Mod+S` save, `Mod+R`
 | SPICE model path | Current native process only. |
 | SPICE model URL, GelGenie URL/proxy | On download or **Save All Configs**, depending on the field. |
 | SPD base URL/token | On successful verify/health, or **Save All Configs**. |
-| ORCID | On successful profile load. |
+| ORCID | On successful profile load, or when the Document Server connection returns an ORCID iD. |
 | Keymap, gene defaults, primer values, gel multiplier, autosave, virtual keyboard, protein engine defaults | On **Save All Configs**. |
 
 All settings live in the WebView's local storage, not in a cloud account or a settings file. Clearing application data resets them.

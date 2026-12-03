@@ -4433,5 +4433,8 @@
   "invSyncOffline": "未连接文档服务器。",
   "invSyncFailedTitle": "库存同步失败",
   "invSyncUploadedTitle": "库存已上传",
-  "invSyncUploadedBody": "已把 {count} 个条目放进共享资料库。"
+  "invSyncUploadedBody": "已把 {count} 个条目放进共享资料库。",
+  "orcidFromSgds": "已从 SGDS 账户同步",
+  "orcidSgdsHint": "在服务器账户页填写 ORCID，GUI 连接后自动同步。",
+  "orcidSgdsOpen": "打开账户页"
 }

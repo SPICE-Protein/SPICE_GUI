@@ -4433,5 +4433,8 @@
   "invSyncOffline": "Der Dokumentenserver ist nicht verbunden.",
   "invSyncFailedTitle": "Bestandsabgleich fehlgeschlagen",
   "invSyncUploadedTitle": "Bestand hochgeladen",
-  "invSyncUploadedBody": "{count} Einträge zur geteilten Bibliothek hinzugefügt."
+  "invSyncUploadedBody": "{count} Einträge zur geteilten Bibliothek hinzugefügt.",
+  "orcidFromSgds": "aus deinem SGDS-Konto übernommen",
+  "orcidSgdsHint": "Trage die ORCID auf der Kontoseite des Servers ein; SPICE GUI übernimmt sie beim Verbinden.",
+  "orcidSgdsOpen": "Kontoseite öffnen"
 }

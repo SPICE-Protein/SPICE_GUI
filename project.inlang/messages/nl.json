@@ -4433,5 +4433,8 @@
   "invSyncOffline": "De documentenserver is niet verbonden.",
   "invSyncFailedTitle": "Voorraadsynchronisatie mislukt",
   "invSyncUploadedTitle": "Voorraad geüpload",
-  "invSyncUploadedBody": "{count} items toegevoegd aan de gedeelde bibliotheek."
+  "invSyncUploadedBody": "{count} items toegevoegd aan de gedeelde bibliotheek.",
+  "orcidFromSgds": "overgenomen uit je SGDS-account",
+  "orcidSgdsHint": "Vul de ORCID in op de accountpagina van de server; SPICE GUI neemt hem over bij het verbinden.",
+  "orcidSgdsOpen": "Accountpagina openen"
 }
