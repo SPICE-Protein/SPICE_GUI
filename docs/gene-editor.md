@@ -280,7 +280,7 @@ Primer-specific actions are under **Primer tools** in the Lab inventory toolbar:
 - **Match** checks a pasted template or primer sequence against the stock list using 15-mer overlap and reports the matching primers with Tm and location.
 - **Freezer map** shows a 96-well or 10×10 view of positions stored on primer items.
 
-The inventory is local storage, not a shared database. Export the inventory before clearing a browser profile. See [Lab Operations](lab-operations.md).
+The inventory is local until you share it from Lab, which writes it to the Document Server. Export the inventory before clearing a browser profile. See [Lab Operations](lab-operations.md).
 
 ## 10. PCR simulation and virtual gel
 

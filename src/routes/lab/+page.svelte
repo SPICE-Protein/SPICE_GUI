@@ -103,7 +103,6 @@
     }),
   );
   const invStats = $derived(inventoryStats(inventoryStore.items));
-  const invReadOnly = $derived(inventoryStore.shared && inventoryStore.sharedRole === 'viewer');
   const currentProject = $derived(projectStore.current);
 
   function kindLabel(kind: InventoryKind): string {
@@ -135,14 +134,12 @@
   }
 
   function openNewItem() {
-    if (invReadOnly) return;
     invEditingId = null;
     invForm = emptyItemForm();
     invEditorOpen = true;
   }
 
   function openEditItem(item: InventoryItem) {
-    if (invReadOnly) return;
     invEditingId = item.id;
     invForm = {
       kind: item.kind,
@@ -171,7 +168,6 @@
   }
 
   function saveItem() {
-    if (invReadOnly) return;
     const name = invForm.name.trim();
     if (!name) {
       pushToast('error', m.invNameRequiredTitle(), m.invNameRequiredBody());
@@ -209,7 +205,6 @@
   }
 
   function removeItem(item: InventoryItem) {
-    if (invReadOnly) return;
     if (typeof confirm === 'function' && !confirm(m.invDeleteConfirm())) return;
     inventoryStore.removeItem(item.id);
     pushToast('info', m.invDeletedTitle(), item.name);
@@ -222,8 +217,8 @@
     else pushToast('error', m.invExportFailed(), res.error || '');
   }
 
-  function changeInventorySource(event: Event) {
-    void inventoryStore.useLibrary((event.currentTarget as HTMLSelectElement).value);
+  function toggleInventoryShare(event: Event) {
+    void inventoryStore.useShared((event.currentTarget as HTMLInputElement).checked);
   }
 
   async function importInventoryFile(file: File | undefined) {
@@ -578,7 +573,7 @@
     }
     // Restore the shared inventory once the saved server credentials answer.
     void initSgds().then((ok) => {
-      if (ok && inventoryStore.sharedLibraryId) void inventoryStore.sync();
+      if (ok && inventoryStore.shared) void inventoryStore.sync();
     });
   });
 </script>
@@ -624,7 +619,7 @@
           {#each INVENTORY_STATUSES as status (status)}<option value={status}>{statusLabel(status)}</option>{/each}
         </select>
         <span class="tb-spacer"></span>
-        <button class="pix-btn ok" data-testid="inv-add" onclick={openNewItem} disabled={invReadOnly}><Plus size={12} /> {m.invAdd()}</button>
+        <button class="pix-btn ok" data-testid="inv-add" onclick={openNewItem}><Plus size={12} /> {m.invAdd()}</button>
         <button class="pix-btn" data-testid="primer-tools" onclick={openPrimerTools}>
           <Dna size={12} /> {m.primerToolsBtn()}
         </button>
@@ -636,24 +631,21 @@
       {#if sgdsState.connected || inventoryStore.shared}
         <div class="share-row pix-panel" data-testid="inv-share">
           <Share2 size={12} />
-          <span class="pix-dim">{m.invLibraryLabel()}</span>
-          <select class="pix-select" data-testid="inv-library" value={inventoryStore.sharedLibraryId} onchange={changeInventorySource}>
-            <option value="">{m.invLibraryLocal()}</option>
-            {#each sgdsState.libraries as library (library.id)}
-              <option value={library.id}>{library.name}</option>
-            {/each}
-          </select>
+          <label class="share-toggle">
+            <input type="checkbox" data-testid="inv-share-toggle" checked={inventoryStore.shared} onchange={toggleInventoryShare} />
+            <span>{m.invShareLabel()}</span>
+          </label>
           {#if inventoryStore.shared}
             <button class="pix-btn" data-testid="inv-sync" onclick={() => void inventoryStore.sync()} disabled={inventoryStore.syncing || !sgdsState.connected}>
               <RefreshCw size={11} class={inventoryStore.syncing ? 'spin' : ''} /> {m.invSyncNow()}
             </button>
             {#if inventoryStore.syncError}
               <span class="share-note error">{inventoryStore.syncError}</span>
-            {:else if invReadOnly}
-              <span class="share-note">{m.invReadOnly()}</span>
+            {:else}
+              <span class="share-note">{m.invShareHint()}</span>
             {/if}
           {:else}
-            <span class="share-note">{m.invLibraryHint()}</span>
+            <span class="share-note">{m.invShareHint()}</span>
           {/if}
         </div>
       {/if}
@@ -682,15 +674,15 @@
                 <span><span class="kind-chip kind-{item.kind}">{kindLabel(item.kind)}</span></span>
                 <span class="loc"><MapPin size={10} /> {locationLabel(item.location) || '—'}</span>
                 <span class="qty">
-                  <button class="mini-btn" disabled={invReadOnly} onclick={(e) => { e.stopPropagation(); inventoryStore.adjustQuantity(item.id, -1); }}>−</button>
+                  <button class="mini-btn" onclick={(e) => { e.stopPropagation(); inventoryStore.adjustQuantity(item.id, -1); }}>−</button>
                   <span class="pix-num">{item.quantity}</span>
-                  <button class="mini-btn" disabled={invReadOnly} onclick={(e) => { e.stopPropagation(); inventoryStore.adjustQuantity(item.id, 1); }}>+</button>
+                  <button class="mini-btn" onclick={(e) => { e.stopPropagation(); inventoryStore.adjustQuantity(item.id, 1); }}>+</button>
                   <span class="pix-dim">{item.quantityUnit}</span>
                 </span>
                 <span class="status status-{item.status}">{statusLabel(item.status)}</span>
                 <span class="qc qc-{item.qc}">{qcLabel(item.qc)}</span>
                 <span class="row-actions">
-                  <button class="mini-btn danger" title={m.delete()} disabled={invReadOnly} onclick={(e) => { e.stopPropagation(); removeItem(item); }}><Trash2 size={11} /></button>
+                  <button class="mini-btn danger" title={m.delete()} onclick={(e) => { e.stopPropagation(); removeItem(item); }}><Trash2 size={11} /></button>
                 </span>
               </div>
             {/each}
@@ -1099,7 +1091,8 @@
   .search-wrap input { border: 0; background: transparent; flex: 1; height: 24px; }
   .tool-row select { height: 24px; font-size: 10px; max-width: 140px; }
   .share-row { display: flex; align-items: center; gap: 6px; padding: 5px 8px; font-size: 10px; flex-wrap: wrap; }
-  .share-row select { height: 24px; font-size: 10px; max-width: 200px; }
+  .share-toggle { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+  .share-toggle input { width: 12px; height: 12px; accent-color: var(--pix-cyan); }
   .share-note { color: var(--pix-fg-dim); font-size: 9px; }
   .share-note.error { color: #ff8d85; }
   :global(.spin) { animation: lab-spin 0.9s linear infinite; }

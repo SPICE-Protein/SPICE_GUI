@@ -6,7 +6,6 @@ import type { SgdsInventoryItem } from '$lib/sgds/types';
 function remote(partial: Partial<SgdsInventoryItem> = {}): SgdsInventoryItem {
   return {
     id: 'inv_primer_legacy_1',
-    library_id: 'lib_1',
     kind: 'primer',
     name: 'pUC19_Fwd_Seq',
     alias: '',

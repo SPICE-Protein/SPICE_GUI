@@ -11,7 +11,7 @@ SPICE GUI keeps sequences, images, projects, and analysis results as files on yo
 | Bench-tool documents | Tool JSON files, or embedded in a `.spiceproj`. |
 | Settings, keymap, credentials | The WebView's local storage. |
 | Autosave snapshots and the Known Projects registry | Local storage. |
-| Inventory registry and protocol library | Local storage (`spice_inventory_items`, `spice_protocol_library`), as portable JSON exports. |
+| Inventory registry and protocol library | Local storage (`spice_inventory_items`, `spice_protocol_library`), as portable JSON exports. A shared inventory is stored on the Document Server. |
 | SWISS-MODEL API token | Local storage (`spice_fold_swissmodel_token`); sent only to the SWISS-MODEL endpoint. |
 | GelGenie model | The application data directory, for example `~/Library/Application Support/com.spice.gui/models/gelgenie_unet.onnx` on macOS. |
 | SPICE protein checkpoint | A local path or the default model directory; never embedded in a project. |

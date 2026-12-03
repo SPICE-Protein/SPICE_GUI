@@ -1,7 +1,7 @@
 // Translation between the local inventory item shape (camelCase, optional
 // fields absent) and the Document Server record (snake_case, empty strings).
 // Ids travel both ways so a desktop item keeps its lineage after it is
-// uploaded to a shared library.
+// uploaded to the shared server inventory.
 import type { SgdsInventoryInput, SgdsInventoryItem } from '$lib/sgds/types';
 import { normalizeInventoryItem, type InventoryItem } from './types';
 

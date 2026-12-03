@@ -525,19 +525,14 @@ export class SgdsClient {
     return this.json('POST', `/tasks/${encodeURIComponent(taskId)}/comments`, { body });
   }
 
-  async listInventory(libraryId: string): Promise<SgdsInventoryItem[]> {
-    const payload = await this.json<{ items: SgdsInventoryItem[] }>(
-      'GET',
-      `/libraries/${encodeURIComponent(libraryId)}/inventory`,
-    );
+  /** The inventory belongs to the server, not to a library. */
+  async listInventory(): Promise<SgdsInventoryItem[]> {
+    const payload = await this.json<{ items: SgdsInventoryItem[] }>('GET', '/inventory');
     return payload.items ?? [];
   }
 
-  createInventoryItem(
-    libraryId: string,
-    input: SgdsInventoryInput,
-  ): Promise<{ item: SgdsInventoryItem }> {
-    return this.json('POST', `/libraries/${encodeURIComponent(libraryId)}/inventory`, input);
+  createInventoryItem(input: SgdsInventoryInput): Promise<{ item: SgdsInventoryItem }> {
+    return this.json('POST', '/inventory', input);
   }
 
   updateInventoryItem(
@@ -552,9 +547,8 @@ export class SgdsClient {
   }
 
   importInventory(
-    libraryId: string,
     items: SgdsInventoryInput[],
   ): Promise<{ items: SgdsInventoryItem[]; count: number }> {
-    return this.json('POST', `/libraries/${encodeURIComponent(libraryId)}/inventory/import`, { items });
+    return this.json('POST', '/inventory/import', { items });
   }
 }

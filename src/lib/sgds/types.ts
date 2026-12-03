@@ -257,7 +257,6 @@ export type SgdsInventoryQc = 'untested' | 'passed' | 'failed';
 
 export interface SgdsInventoryItem {
   id: string;
-  library_id: string;
   kind: SgdsInventoryKind;
   name: string;
   alias: string;

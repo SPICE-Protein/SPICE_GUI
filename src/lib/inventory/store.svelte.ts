@@ -4,11 +4,11 @@
 // `spice_inventory_items`. Writes are debounced (400ms) so rapid quantity
 // edits do not hammer storage, matching the project store's persistence style.
 //
-// The store runs in one of two modes. Local mode is the default. When a
-// Document Server library is linked (`sharedLibraryId`), that library is the
-// source of truth: the first link uploads the desktop items, later reads pull
-// the shared rows, and every mutation is mirrored to the server. The local
-// snapshot stays as an offline cache.
+// The store runs in one of two modes. Local mode is the default. When the
+// Document Server is set as the inventory source (`shared`), the server's
+// lab-wide inventory is the source of truth: the first link uploads the
+// desktop items, later reads pull the shared rows, and every mutation is
+// mirrored to the server. The local snapshot stays as an offline cache.
 //
 // Rules:
 // - No module-scope $effect (illegal outside components). The constructor only
@@ -37,8 +37,11 @@ import {
 } from './types';
 
 export const INVENTORY_STORAGE_KEY = 'spice_inventory_items';
-/** Linked Document Server library; empty means the local-only store. */
-export const INVENTORY_SGDS_LIBRARY_KEY = 'spice_inventory_sgds_library';
+/** "1" while the Document Server inventory is the source of truth. */
+export const INVENTORY_SGDS_SHARED_KEY = 'spice_inventory_sgds_shared';
+/** Older builds stored the linked library id here; any non-empty value means
+ *  the user had already opted into the server inventory. */
+const LEGACY_LIBRARY_KEY = 'spice_inventory_sgds_library';
 export const INVENTORY_LOW_THRESHOLD = 1;
 const PERSIST_DELAY_MS = 400;
 
@@ -46,11 +49,19 @@ function storage(): Storage | undefined {
   return typeof localStorage === 'undefined' ? undefined : localStorage;
 }
 
-function readSharedLibrary(): string {
+function readShared(): boolean {
   try {
-    return storage()?.getItem(INVENTORY_SGDS_LIBRARY_KEY) ?? '';
+    const store = storage();
+    if (!store) return false;
+    if (store.getItem(INVENTORY_SGDS_SHARED_KEY) === '1') return true;
+    if (store.getItem(LEGACY_LIBRARY_KEY)) {
+      store.setItem(INVENTORY_SGDS_SHARED_KEY, '1');
+      store.removeItem(LEGACY_LIBRARY_KEY);
+      return true;
+    }
+    return false;
   } catch {
-    return '';
+    return false;
   }
 }
 
@@ -69,7 +80,7 @@ function safeParse(raw: string | null): unknown {
 
 class InventoryStore {
   items = $state<InventoryItem[]>([]);
-  sharedLibraryId = $state(readSharedLibrary());
+  sharedEnabled = $state(readShared());
   syncing = $state(false);
   syncError = $state<string | null>(null);
 
@@ -84,16 +95,7 @@ class InventoryStore {
   }
 
   get shared(): boolean {
-    return this.sharedLibraryId !== '';
-  }
-
-  get sharedRole(): 'owner' | 'editor' | 'viewer' | null {
-    if (!this.sharedLibraryId) return null;
-    return sgdsState.libraries.find((library) => library.id === this.sharedLibraryId)?.role ?? null;
-  }
-
-  get writable(): boolean {
-    return !this.shared || this.sharedRole !== 'viewer';
+    return this.sharedEnabled;
   }
 
   private hydrate() {
@@ -166,26 +168,22 @@ class InventoryStore {
 
   // ---------------- Document Server sync ----------------
 
-  /** Link a library (`''` returns to local-only). The first link uploads the
-   *  desktop items when the library has none yet, so the primers and strains
-   *  already in use show up on the server web without a manual export. */
-  async useLibrary(libraryId: string): Promise<void> {
-    if (!libraryId) {
-      this.sharedLibraryId = '';
-      this.syncError = null;
-      try {
-        storage()?.removeItem(INVENTORY_SGDS_LIBRARY_KEY);
-      } catch {
-        // Storage may be unavailable (private browsing); the in-memory mode
-        // still switches back to local.
-      }
-      return;
-    }
-    this.sharedLibraryId = libraryId;
+  /** Switch the source of truth (`false` returns to local-only). The first
+   *  switch uploads the desktop items when the server has none yet, so the
+   *  primers and strains already in use show up on the server web without a
+   *  manual export. */
+  async useShared(enabled: boolean): Promise<void> {
+    this.sharedEnabled = enabled;
+    const store = storage();
     try {
-      storage()?.setItem(INVENTORY_SGDS_LIBRARY_KEY, libraryId);
+      if (enabled) store?.setItem(INVENTORY_SGDS_SHARED_KEY, '1');
+      else store?.removeItem(INVENTORY_SGDS_SHARED_KEY);
     } catch {
-      // Non-fatal: linking lasts for this session.
+      // Non-fatal: the choice lasts for this session.
+    }
+    if (!enabled) {
+      this.syncError = null;
+      return;
     }
     await this.sync({ uploadLocalWhenEmpty: true });
   }
@@ -193,24 +191,22 @@ class InventoryStore {
   /** Pull the shared inventory. Pending writes finish first so the pull does
    *  not undo an optimistic edit that has not reached the server yet. */
   async sync(options: { uploadLocalWhenEmpty?: boolean } = {}): Promise<void> {
-    if (!this.sharedLibraryId) return;
+    if (!this.sharedEnabled) return;
     this.syncing = true;
     this.syncError = null;
-    const libraryId = this.sharedLibraryId;
     try {
       if (!sgdsState.connected) throw new Error(m.invSyncOffline());
       await this.mutationChain;
-      let remote = await this.fetchRemote(libraryId);
+      let remote = await this.fetchRemote();
       if (!remote.length && options.uploadLocalWhenEmpty && this.items.length) {
         const count = this.items.length;
         await getSgdsClient().importInventory(
-          libraryId,
           this.items.map((item) => inventoryToSgds(item, { keepId: true })),
         );
-        remote = await this.fetchRemote(libraryId);
+        remote = await this.fetchRemote();
         pushToast('success', m.invSyncUploadedTitle(), m.invSyncUploadedBody({ count: String(count) }));
       }
-      if (this.sharedLibraryId !== libraryId) return;
+      if (!this.sharedEnabled) return;
       this.items = remote;
       this.persistNow();
     } catch (error) {
@@ -220,8 +216,8 @@ class InventoryStore {
     }
   }
 
-  private async fetchRemote(libraryId: string): Promise<InventoryItem[]> {
-    const rows = await getSgdsClient().listInventory(libraryId);
+  private async fetchRemote(): Promise<InventoryItem[]> {
+    const rows = await getSgdsClient().listInventory();
     return rows
       .map((row) => sgdsToInventory(row))
       .filter((item): item is InventoryItem => item !== null);
@@ -239,25 +235,24 @@ class InventoryStore {
         // Reconcile with the server after a failed write. Deferred so this
         // pull runs after the chain settles instead of awaiting itself.
         setTimeout(() => {
-          if (this.sharedLibraryId) void this.sync();
+          if (this.sharedEnabled) void this.sync();
         }, 0);
       });
   }
 
   private pushCreate(item: InventoryItem): void {
-    if (!this.shared || !this.writable) return;
+    if (!this.sharedEnabled) return;
     if (!sgdsState.connected) {
       this.syncError = m.invSyncOffline();
       return;
     }
-    const libraryId = this.sharedLibraryId;
     this.queue(async () => {
-      await getSgdsClient().createInventoryItem(libraryId, inventoryToSgds(item, { keepId: true }));
+      await getSgdsClient().createInventoryItem(inventoryToSgds(item, { keepId: true }));
     });
   }
 
   private pushUpdate(item: InventoryItem): void {
-    if (!this.shared || !this.writable) return;
+    if (!this.sharedEnabled) return;
     if (!sgdsState.connected) {
       this.syncError = m.invSyncOffline();
       return;
@@ -269,7 +264,7 @@ class InventoryStore {
   }
 
   private pushDelete(id: string): void {
-    if (!this.shared || !this.writable) return;
+    if (!this.sharedEnabled) return;
     if (!sgdsState.connected) {
       this.syncError = m.invSyncOffline();
       return;
@@ -280,17 +275,13 @@ class InventoryStore {
   }
 
   private pushAll(items: InventoryItem[]): void {
-    if (!this.shared || !this.writable || !items.length) return;
+    if (!this.sharedEnabled || !items.length) return;
     if (!sgdsState.connected) {
       this.syncError = m.invSyncOffline();
       return;
     }
-    const libraryId = this.sharedLibraryId;
     this.queue(async () => {
-      await getSgdsClient().importInventory(
-        libraryId,
-        items.map((item) => inventoryToSgds(item, { keepId: true })),
-      );
+      await getSgdsClient().importInventory(items.map((item) => inventoryToSgds(item, { keepId: true })));
     });
   }
 

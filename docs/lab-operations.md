@@ -54,12 +54,13 @@ Primers created in older builds are imported automatically the first time the La
 
 ### 1.6 Shared inventory
 
-The inventory lives on this device unless you link it to a Document Server library. The **Share to** selector below the search box lists the libraries your API token can reach.
+The inventory lives on this device until you tick **Share on server** below the search box. The Document Server keeps one inventory for the whole lab, separate from its libraries, so every account sees the same rows.
 
-- On the first link, if that library has no inventory yet, the desktop items upload with their ids intact, so lineage and the `lims-migrated` tag survive. They show up under the server's **Inventory** tab straight away.
-- After that, opening Lab pulls the shared rows, and every add, edit, quantity change and delete is written through to the server. Other members see the same list in the browser interface and in their own SPICE GUI. A member with the **viewer** role gets a read-only list.
+- The first time you tick it, if the server has no inventory yet, the desktop items upload with their ids intact, so lineage and the `lims-migrated` tag survive. They appear under **Inventory** in the server web straight away.
+- After that, opening Lab pulls the shared rows, and every add, edit, quantity change and delete is written through to the server. Other members see the same list in the browser interface and in their own SPICE GUI.
+- Every signed-in account can edit the shared inventory. Delete is soft: re-importing the same id restores the row.
 - **Sync** re-reads the server. The local snapshot stays in localStorage as an offline cache; changes made while the server is unreachable stay local and are replaced by the server copy on the next successful sync.
-- **This device only** stops sharing and keeps the current list as a local copy.
+- Unticking **Share on server** stops sharing and keeps the current list as a local copy.
 
 Writes are plain patches, so if two people edit the same item at the same moment, the later save wins.
 
@@ -115,11 +116,11 @@ Start the run from the journal page rather than from Lab when the run belongs to
 
 ## 5. Storage and backup
 
-Inventory and protocol data are kept in the app's local storage and are separate from `.spiceproj` files. They survive closing the app but not clearing application data, so export both libraries regularly.
+The inventory snapshot and the protocol library are kept in the app's local storage and are separate from `.spiceproj` files. They survive closing the app but not clearing application data, so export both libraries regularly. With **Share on server** on, the server copy is the source of truth and the local snapshot is only a cache.
 
 | Item | Export format | Where it is stored |
 |---|---|---|
-| Inventory | JSON (`SPICE_INVENTORY`) | Local storage under `spice_inventory_items`. |
+| Inventory | JSON (`SPICE_INVENTORY`) | Local storage under `spice_inventory_items`; the Document Server when shared. |
 | Protocol templates and runs | JSON (`SPICE_PROTOCOL_LIBRARY`) | Local storage under `spice_protocol_library`. |
 
 To move a lab record set to another computer, export both libraries there and import them in the same order. Do not edit the JSON by hand unless you intend to repair a specific record; the import validator rejects files with an unexpected `format` or `version`.
