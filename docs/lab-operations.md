@@ -1,6 +1,6 @@
 # Lab Operations
 
-**Applies to:** SPICE GUI v0.10.0
+**Applies to:** SPICE GUI v0.10.1
 
 The **Lab** workspace records what is physically in the lab and what was done with it. It has two tabs: **Inventory** for strains, plasmids, primers, reagents, and samples, and **Protocols** for reusable protocol templates and the runs executed from them. Both export as portable JSON.
 
