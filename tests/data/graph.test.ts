@@ -3,6 +3,7 @@ import {
   createNode,
   hashTable,
   nextNodeId,
+  normalizeConnection,
   starterGraph,
   topologicalOrder,
   validateGraph
@@ -180,6 +181,53 @@ describe('graph structure', () => {
   });
 });
 
+describe('graph connections', () => {
+  const chart = createNode('chart', 'chart-1', { x: 0, y: 0 }, table);
+  const panel = node('panel-1', 'panel', { columns: 2, gap: 12, titles: true });
+  const filter = createNode('filter', 'filter-1', { x: 0, y: 0 });
+  const graph: DataGraph = {
+    version: GRAPH_VERSION,
+    nodes: [source, filter, chart, panel],
+    edges: []
+  };
+
+  it('keeps a producer first even when dragged from a panel input', () => {
+    expect(normalizeConnection(graph, 'panel-1', 'chart-1')).toEqual({
+      source: 'chart-1',
+      target: 'panel-1'
+    });
+    expect(normalizeConnection(graph, 'chart-1', 'filter-1')).toEqual({
+      source: 'filter-1',
+      target: 'chart-1'
+    });
+  });
+
+  it('rejects a table into a panel and a second input into a one-input node', () => {
+    expect(normalizeConnection(graph, 'filter-1', 'panel-1')).toBeNull();
+    const occupied: DataGraph = {
+      ...graph,
+      edges: [{ id: 'e1', source: 'source-1', target: 'chart-1' }]
+    };
+    expect(normalizeConnection(occupied, 'filter-1', 'chart-1')).toBeNull();
+  });
+
+  it('repairs reversed and type-wrong edges when a document is loaded', () => {
+    const stored = normalizeGraph({
+      version: GRAPH_VERSION,
+      nodes: [source, filter, chart, panel],
+      edges: [
+        { id: 'a', source: 'panel-1', target: 'chart-1' },
+        { id: 'b', source: 'filter-1', target: 'panel-1' },
+        { id: 'c', source: 'source-1', target: 'filter-1' }
+      ]
+    });
+    expect(stored.edges).toEqual([
+      { id: 'a', source: 'chart-1', target: 'panel-1' },
+      { id: 'c', source: 'source-1', target: 'filter-1' }
+    ]);
+  });
+});
+
 describe('executeGraph', () => {
   const graph: DataGraph = {
     version: GRAPH_VERSION,
@@ -288,6 +336,25 @@ describe('executeGraph', () => {
       expect(panel.svg).toContain('Right');
       expect(panel.width).toBe(2 * 900 + 10);
     }
+  });
+
+  it('composes the charts that arrived when one panel input is a table', async () => {
+    const filtered = createNode('filter', 'filter-1', { x: 0, y: 0 });
+    const chart = { ...createNode('chart', 'chart-1', { x: 0, y: 0 }, table), title: 'Left' };
+    const paneled: DataGraph = {
+      version: GRAPH_VERSION,
+      nodes: [source, filtered, chart, node('panel-1', 'panel', { columns: 1, gap: 8, titles: true })],
+      edges: [
+        { id: 'e1', source: 'source-1', target: 'filter-1' },
+        { id: 'e2', source: 'source-1', target: 'chart-1' },
+        { id: 'e3', source: 'filter-1', target: 'panel-1' },
+        { id: 'e4', source: 'chart-1', target: 'panel-1' }
+      ]
+    };
+    const result = await executeGraph(paneled, context);
+    const panel = result.outputs.get('panel-1');
+    expect(result.errors.get('panel-1')).toBeUndefined();
+    expect(panel?.kind).toBe('figure');
   });
 
   it('feeds a contingency node from two label columns', async () => {

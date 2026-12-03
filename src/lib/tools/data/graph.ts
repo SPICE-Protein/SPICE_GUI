@@ -8,6 +8,8 @@ import {
   defaultChartMapping,
   defaultPanelConfig,
   defaultTests,
+  graphCanFeed,
+  graphMaxInputs,
   MAX_GRAPH_NODES,
   type DataChartSettings,
   type DataGraph,
@@ -35,14 +37,7 @@ export interface GraphIssue {
 
 /** Inputs a node reads. Panel accepts several charts; everything else one table. */
 export function inputArity(kind: DataGraphNodeKind): { min: number; max: number } {
-  switch (kind) {
-    case 'source':
-      return { min: 0, max: 0 };
-    case 'panel':
-      return { min: 1, max: 8 };
-    default:
-      return { min: 1, max: 1 };
-  }
+  return { min: kind === 'source' ? 0 : 1, max: graphMaxInputs(kind) };
 }
 
 /** True when the node produces a figure rather than a table. */
@@ -56,6 +51,42 @@ export function outgoingEdges(graph: DataGraph, nodeId: string): DataGraphEdge[]
 
 export function incomingEdges(graph: DataGraph, nodeId: string): DataGraphEdge[] {
   return graph.edges.filter((edge) => edge.target === nodeId);
+}
+
+function reachesNode(graph: DataGraph, from: string, to: string, visited = new Set<string>()): boolean {
+  if (from === to) return true;
+  if (visited.has(from)) return false;
+  visited.add(from);
+  return graph.edges.some((edge) => edge.source === from && reachesNode(graph, edge.target, to, visited));
+}
+
+/**
+ * Resolve a dragged connection into a directed edge, or null when the two
+ * nodes cannot be joined. Dragging from an input to an output is common, so a
+ * compatible pair is accepted in either direction and stored producer first.
+ */
+export function normalizeConnection(
+  graph: DataGraph,
+  first: string,
+  second: string
+): { source: string; target: string } | null {
+  if (first === second) return null;
+  const byId = new Map(graph.nodes.map((node) => [node.id, node]));
+  const a = byId.get(first);
+  const b = byId.get(second);
+  if (!a || !b) return null;
+  let source = a;
+  let target = b;
+  if (!graphCanFeed(a.kind, b.kind)) {
+    if (!graphCanFeed(b.kind, a.kind)) return null;
+    source = b;
+    target = a;
+  }
+  if (graph.edges.some((edge) => edge.source === source.id && edge.target === target.id)) return null;
+  const incoming = graph.edges.filter((edge) => edge.target === target.id).length;
+  if (incoming >= graphMaxInputs(target.kind)) return null;
+  if (reachesNode(graph, target.id, source.id)) return null;
+  return { source: source.id, target: target.id };
 }
 
 /** Structural validation. Execution stops only on the issues that block it. */

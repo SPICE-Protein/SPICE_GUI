@@ -1,6 +1,6 @@
 # Data and Safety
 
-SPICE GUI is local-first. Sequences, images, projects, and analysis results are files on your computer. There is no required account, no cloud sync, and no analytics service. This page describes what is stored where, what leaves the machine when you use optional features, and how to back work up.
+SPICE GUI keeps sequences, images, projects, and analysis results as files on your computer. No account is required. This page describes where data is stored, which features use the network, and how to back work up.
 
 ## 1. Where your data lives
 
@@ -20,9 +20,9 @@ SPICE GUI is local-first. Sequences, images, projects, and analysis results are 
 
 Local storage is per application install and per user profile. Clearing application data removes settings, snapshots, and the registry; it does not remove exported project files.
 
-## 2. What leaves the machine
+## 2. Network access
 
-Most work is offline. The following features make network requests, and each sends only what that feature needs.
+The following features make network requests, and each sends only what that feature needs.
 
 | Feature | Destination | What is sent |
 |---|---|---|

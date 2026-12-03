@@ -59,8 +59,9 @@ pub fn run() {
             spd::spd_request,
             spd::spd_put_bytes,
             spd::model_sha256,
-            // external sequence-database transport (BLAST / UniProt)
+            // external service transport (sequence databases, document server)
             net::http_request,
+            net::http_request_binary,
             // AI provider transport (CORS-free fallback)
             ai::ai_chat_native,
             ai::ai_get_native,

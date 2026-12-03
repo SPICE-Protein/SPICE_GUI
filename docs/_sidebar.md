@@ -15,6 +15,7 @@
 - [Protein Workstation](/protein-workstation.md)
 - [Project Hub](/project-hub.md)
 - [Lab Operations](/lab-operations.md)
+- [Document Server](/document-server.md)
 - [Lua Scripting](/scripting.md)
 - [AI Co-Pilot](/ai-copilot.md)
 - [Settings](/settings.md)

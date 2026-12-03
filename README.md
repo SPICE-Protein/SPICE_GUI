@@ -1,8 +1,8 @@
 # SPICE GUI
 
-**Gene editing, protein design, and project management — all in one place, all on your machine.**
+**Gene editing, protein design, and project management in one desktop workbench.**
 
-SPICE (Sequence-Protein Interaction under Conditional Environments) GUI is a local-first desktop workbench: a **protein workbench** (multi-head fold inference, all-atom MD verification, stability scans), a **gene & cloning workbench** (plasmid maps, primers, assembly simulation), and a **project hub** that keeps every document, experimental record, and data file together in one container, with the electronic lab notebook built in and optional publishing to the public [SPD](https://d.spicebio.top) database. Computation runs where it should: fold inference via ONNX Runtime, MD verification via the [SPICE Engine](https://github.com/SPICE-Protein/spice_engine) Rust crate. No account and no upload are required and nothing leaves your desktop unless you publish.
+SPICE (Sequence-Protein Interaction under Conditional Environments) GUI is a desktop workbench: a **protein workbench** (multi-head fold inference, all-atom MD verification, stability scans), a **gene & cloning workbench** (plasmid maps, primers, assembly simulation), and a **project hub** that keeps documents, experimental records, and data files together in one container, with the electronic lab notebook built in and optional publishing to the public [SPD](https://d.spicebio.top) database. Fold inference runs through ONNX Runtime and MD verification through the [SPICE Engine](https://github.com/SPICE-Protein/spice_engine) Rust crate.
 
 Built with SvelteKit (Svelte 5), Tauri v2, Mol\*, and a pixel-art UI theme. Fully internationalized in seven languages.
 
@@ -36,7 +36,7 @@ Built with SvelteKit (Svelte 5), Tauri v2, Mol\*, and a pixel-art UI theme. Full
 
 - One forward pass reads every trained head: reference Cα trace (Head A), per-position mutation probabilities (Head B, `[L,20]` softmax), design conformation coordinates (Head B′), recommended environment offset [ΔpH, ΔT] (Head C), and path-A/path-B stability confidence (Head D).
 - Distogram head rendered as an expected-distance heatmap (48 bins, 3–48 Å) plus a Cα < 8 Å contact map.
-- Trained-head status is surfaced honestly — the pretrain checkpoint reports which RL-stage heads are still random.
+- The pretrain checkpoint reports which RL-stage heads are still random.
 - Example library (mini helix / lysozyme / ubiquitin / GFP), free-form 1-letter sequence input, and pH / temperature / ionic strength sliders; sequence and environment persist across sessions.
 
 **Structure import**
@@ -130,9 +130,17 @@ Built with SvelteKit (Svelte 5), Tauri v2, Mol\*, and a pixel-art UI theme. Full
 - Capture-and-carry handoff: workspaces and bench tools snapshot into the project or open embedded docs with a live write-back banner; project registry and session resume survive restarts; dirty LED and Ctrl+S throughout.
 - **Presenter mode** — split any journal page into slides by headings and `---` rules; quote blocks become speaker notes. Full grammar: task lists, tables with alignment, footnotes, highlights, sub/superscripts, presenter-only comments. Audience and presenter views, next-slide preview, elapsed timer, keyboard navigation, fullscreen.
 
+### Document server — `/documents`
+
+- Optional lab SGDS server: add its URL and an API token in *Settings → Document Server*; the tab then appears in the top bar.
+- Shared file manager with folders, search, uploads, rename and move, image / text / PDF preview, and per-file notes.
+- Editing takes a lock first, so a second person is told the file is busy instead of overwriting it; saving writes a new version, and any version can be restored.
+- Discussion threads with categories, replies, and a solved marker; the server website carries the same threads plus an LMS.
+- Saving a project asks whether it belongs on this computer or on the server; later saves version the same server document.
+
 ### Bench tools — `/tools`
 
-Nine standalone utilities, each with its own editor, local autosave, re-openable JSON project, and publication-ready export. Images never leave the machine. Every tool is also a first-class SPICE_PROJECT document, can write a SHA-256-manifested reproducibility bundle (figure + data + project + parameters + methods), and shares one sample/plate vocabulary with the other tools.
+Nine standalone utilities, each with its own editor, autosave, re-openable JSON project, and publication-ready export. Every tool is also a first-class SPICE_PROJECT document, can write a SHA-256-manifested reproducibility bundle (figure + data + project + parameters + methods), and shares one sample/plate vocabulary with the other tools.
 
 #### Gel figure — `/tools/gel`
 
@@ -212,19 +220,19 @@ Nine standalone utilities, each with its own editor, local autosave, re-openable
 - 26 chart kinds at 900 × 480 — bar, grouped/stacked bar, box, violin, raincloud, strip, dot, scatter, bubble, line, area, histogram, ECDF, heatmap, correlation, pie, donut, survival, ROC, Bland–Altman, dose–response, PCA biplot/scree, dendrogram, and Q–Q — with SEM / SD / 95% CI error bars, deterministic jitter, fit lines and confidence bands, significance brackets, and ten journal palettes.
 - Exports: SVG, 300 dpi PNG, statistics CSV, every chart as one ZIP, project JSON, and a version log; charts can be sent to Figure Studio.
 - Batch: select several files or `Process all N sheets`, and one ZIP returns per-table statistics plus every chart with two tidy cross-table CSVs; the `spice-stats` binary runs the same mapping and tests from a shell over a folder of CSV/TSV files.
-- Up to 12 local version snapshots with a note, field-level compare, and restore that keeps the audit trail; history stays inside the document and never leaves the machine.
+- Up to 12 version snapshots with a note, field-level compare, and restore that keeps the audit trail. History stays inside the document.
 
 ### SPD integration
 
 - **Universal API Token** — mint one at [d.spicebio.top](https://d.spicebio.top) after ORCID login, paste it into *Settings → Public Integrations*, verify. The token inherits your live roles and revokes instantly.
-- **Publish chain** — `(protein | construct | variant) → sequence → fold`. A fold embeds its MD simulation environment and model identity (the checkpoint is hashed locally); every entity deduplicates server-side, so republishing is idempotent. Folding coordinates themselves stay local — only summary records go to the database.
+- **Publish chain** — `(protein | construct | variant) → sequence → fold`. A fold embeds its MD simulation environment and model identity (the checkpoint is hashed in the app); every entity deduplicates server-side, so republishing is idempotent. Only summary records go to the database.
 - **Batch lookup** — the graph-DSL read endpoint (`POST /query`) walks `sequence → folds → environment` for every locally known sequence id in one metered request, matching your current simulation environment exactly.
-- Publishing is desktop-only: the API's CORS policy excludes packaged apps, so requests go through the Rust bridge, and the checkpoint SHA-256 can only be computed locally.
+- Publishing is desktop-only: the API's CORS policy excludes packaged apps, so requests go through the Rust bridge, and the checkpoint SHA-256 is computed in the app.
 
 ### Global experience
 
 - **Settings**: seven interface languages, ten color palettes with dark/light/system modes, ORCID identity with auto-revalidation, model status / path / cloud download with progress, database syncs (REBASE, CARD-AMR, IGSC biosecurity), engine defaults, primer salt parameters, and a rebindable keyboard-shortcut editor with conflict detection (~21 bindings).
-- **AI Co-Pilot**: chat against any OpenAI-compatible endpoint (local Ollama by default) with workspace context injected — sequence, environment, metrics; replies carrying ` ```json ` mutation arrays or ` ```dna ` blocks import straight into the editors. The bundled calculators (mutation stabilizer, codon optimizer, SOP drafts) are clearly-labeled local heuristics, not engine calls, and offline mode says so.
+- **AI Co-Pilot**: chat against any OpenAI-compatible endpoint (local Ollama by default) with workspace context injected — sequence, environment, metrics; replies carrying ` ```json ` mutation arrays or ` ```dna ` blocks import straight into the editors. The bundled calculators (mutation stabilizer, codon optimizer, SOP drafts) are labeled heuristics, not engine calls.
 - Pixel-retro chrome throughout: hover-dropdown menu bars, draggable floating panels with z-order focus, activity logs, in-app toasts plus native OS notifications, and a portrait-orientation guard on phones/tablets.
 
 ## Architecture
@@ -264,7 +272,7 @@ pnpm tauri dev    # desktop app — the first Rust compile is slow (engine + can
 pnpm tauri build  # bundles for the host platform
 ```
 
-**Model**: place an SPICE ONNX checkpoint on disk and point *Settings → Model* at it; the model itself is still under development and training (see the Protein workbench status note) and ships separately from this repo. Without a model the desktop app tells you so — it never fabricates predictions.
+**Model**: place an SPICE ONNX checkpoint on disk and point *Settings → Model* at it; the model itself is still under development and training (see the Protein workbench status note) and ships separately from this repo. Without a model the desktop app says so.
 
 **Engine**: `src-tauri/Cargo.toml` depends on `spice_engine` from GitHub. Two `[patch.crates-io]` entries (the `ewald` and `bio_files` forks under SPICE-Protein) are mandatory in this root manifest — Cargo does not propagate patches declared by dependencies. The engine's default features pull in candle (GNN inference) and the heavy force-field assets; expect a sizeable binary.
 
@@ -283,10 +291,11 @@ All visible strings go through Paraglide (`project.inlang/messages/{zh,en,ja,ko,
 ## Repository layout
 
 ```
-src/routes/           six areas (welcome, protein, gene, project, tools, settings)
+src/routes/           seven areas (welcome, protein, gene, project, documents, tools, settings)
 src/lib/backend/      typed invoke wrappers, browser fallbacks, mmCIF export, demo mode
 src/lib/gene/         cloning UI components (maps, primers, gels, CRISPR, QC)
 src/lib/project/      SPICE_PROJECT store, .spiceproj container, Presenter mode
+src/lib/sgds/         Document Server client, file browser, threads, save dialog
 src/lib/tools/        seven bench editors plus shared project/batch/sample helpers
 src/lib/repro/        ZIP writer, SHA-256 manifest, reproducible bundle builder
 src/lib/spd/          SPD client (transport switch, publish chain, graph DSL)
@@ -302,7 +311,7 @@ src-tauri/            Rust backend (see architecture), Tauri config, capabilitie
 
 ## Acknowledgments
 
-Special thanks to [TeselaGen Open Vector Editor](https://github.com/TeselaGen/openVectorEditor) (MIT) for providing such an excellent DNA editor — the gene/cloning workbench in this app is a derivative work, developed on top of OVE and integrated into the GUI.
+Special thanks to [TeselaGen Open Vector Editor](https://github.com/TeselaGen/openVectorEditor) (MIT). The gene and cloning workbench is a derivative work built on OVE and integrated into the GUI.
 
 ## License
 

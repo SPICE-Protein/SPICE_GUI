@@ -443,7 +443,7 @@ The catalogue and biosecurity checks are screening aids, not regulatory clearanc
 
 `Analysis & Views → Sequence BLAST & Evolution` has four tabs.
 
-- **Local BLAST** searches the current sequence and/or your collections. It never leaves the machine; for public databases use `File → External BLAST...`.
+- **Local BLAST** searches the current sequence and/or your collections. For public databases use `File → External BLAST...`.
 - **Phylogenetic Tree** shows a neighbour-joining-style tree and a Newick string.
 - **Sequence Info Logo** shows a Shannon-entropy logo.
 - **2D Dot Plot** compares the current sequence with a collection using a sliding window and match threshold.

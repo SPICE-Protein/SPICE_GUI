@@ -100,7 +100,7 @@ export async function queryPdbRedo(pdbId: string): Promise<Result<PdbRedoMeta>> 
       }
     };
   } catch (err: any) {
-    // Return standard fallback parameters in case of offline/CORS issues
+    // Return fallback parameters when the request fails or CORS blocks it.
     return {
       data: {
         pdbId: id,
@@ -189,7 +189,7 @@ export async function queryBioLip(pdbId: string): Promise<Result<BioLipEntry>> {
           }
         }
 
-        // Generate synthetic but robust bindings if RCSB doesn't expose clean site indexes
+        // Generate fallback binding records when RCSB lacks clean site indexes
         if (bindingResidues.length === 0) {
           // Heuristic fallback residues based on structural density maps
           for (let i = 10; i < 40; i += 4) {
@@ -210,7 +210,7 @@ export async function queryBioLip(pdbId: string): Promise<Result<BioLipEntry>> {
 
     return { data: { pdbId: id, ligands } };
   } catch (err: any) {
-    // Fail-safe default matching for demo structures if offline or CORS-blocked
+    // Fallback ligand matches for demo structures when the request fails.
     const fallbackRes: Record<string, BioLipLigandBinding[]> = {
       '1r2i': [{
         ligandId: 'HEM',
@@ -309,13 +309,13 @@ export async function searchBioParts(query: string, filterType?: string): Promis
 
     return { data: parsedParts };
   } catch (err: any) {
-    // Robust local fallback for standard BioBricks (ensure offline usability)
+    // Built-in BioBrick records used when the registry request fails.
     const fallbackRegistry: StandardBioPart[] = [
       {
         partId: 'BBa_J23100',
         partType: 'promoter',
         name: 'BBa_J23100',
-        shortDesc: 'Most robust constitutive E. coli promoter (high transcription)',
+        shortDesc: 'Strong constitutive E. coli promoter (high transcription)',
         sequence: 'TTGACGGCTAGCTCAGTCCTAGGTACAGTGCTAGC',
         creator: 'Berkeley iGEM 2006',
         registryUrl: 'http://parts.igem.org/Part:BBa_J23100'
@@ -391,7 +391,7 @@ export async function fetchPartSequence(partId: string): Promise<string> {
     throw new Error('Could not find sequence elements in SBOL payload.');
   } catch (err) {
     console.warn(`Could not fetch sequence online for ${partId}. Falling back to default library.`, err);
-    // Standard offline library fallback
+    // Built-in sequence records used when the request fails.
     const defaults: Record<string, string> = {
       'BBa_J23100': 'ttgacggctagctcagtcctaggtacagtgctagc',
       'BBa_B0034': 'aaagaggagaa',

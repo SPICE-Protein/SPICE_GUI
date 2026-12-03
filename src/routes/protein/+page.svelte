@@ -735,8 +735,8 @@ Variant_M5,I32L + L45M + L50M`);
         environment,
         model,
         inferenceProtocolVersion: SPD_INFERENCE_PROTOCOL_VERSION,
-        // Lightweight summary only — axum caps request bodies at 2 MiB, so no
-        // distogram/contact matrices, and coordinate arrays stay local.
+        // Lightweight summary only: axum caps request bodies at 2 MiB, so the
+        // payload omits distogram, contact, and coordinate arrays.
         prediction: {
           length: folded.length,
           confidence: { headA: folded.conf[0], headB: folded.conf[1] },

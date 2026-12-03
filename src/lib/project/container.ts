@@ -2,7 +2,7 @@
 //
 // Rationale (user call, 2026-09-20): a project bundles images, experimental
 // data and coordinate trajectories; it was never meant to be human-readable,
-// so optimize for size/robustness instead. Layers:
+// so the format favors compact storage and explicit error handling. Layers:
 //   1. numeric bulk arrays (coords, trajectories, histograms) are stripped
 //      from the JSON into raw Float32 chunks (JSON float text is ~4-5x fatter);
 //   2. base64 data-URI images in markdown become raw binary chunks

@@ -52,7 +52,7 @@
   let stepPrefix = '';
   let newMemory = $state('');
 
-  // Synchronize main panel context to the offline interactive tools
+  // Copy the main panel context into the calculators.
   function syncContextToTools() {
     if (aiState.proteinContext && aiState.proteinContext.env) {
       aiState.mutTool.ph = aiState.proteinContext.env.ph || 7.0;

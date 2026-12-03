@@ -7,10 +7,13 @@
   import * as m from '$lib/paraglide/messages.js';
   import { currentLocale, toggleLang } from '$lib/i18n.svelte.ts';
   import { initMultistyleUI, Card, Divider, Button, ProgressBar, Toggle } from 'svelte-multistyle-ui';
-  import { Settings, X, RefreshCw, RotateCcw, FlaskConical, Dna, Sparkles, Home, Folder, Wrench, Boxes } from 'lucide-svelte';
+  import { Settings, X, RefreshCw, RotateCcw, FlaskConical, Dna, Sparkles, Home, Folder, Wrench, Boxes, Server } from 'lucide-svelte';
   import { aiState } from '$lib/ui/aiState.svelte.ts';
   import AiCopilot from '$lib/ui/AiCopilot.svelte';
   import SpdInspector from '$lib/spd/SpdInspector.svelte';
+  import { initSgds, sgdsState } from '$lib/sgds/store.svelte';
+  import ProjectSaveDialog from '$lib/sgds/ProjectSaveDialog.svelte';
+  import { m as sgdsm } from '$lib/sgds/i18n';
   import { documentKindOf, requestDocument, routeForDocument } from '$lib/tools/shared/pendingDocument';
   import 'svelte-multistyle-ui/theme.css';
   import '../lib/app.css';
@@ -78,6 +81,7 @@
 
     applyTheme();
     document.body.classList.add('spice-app');
+    void initSgds();
 
     // Try to lock the screen to landscape on devices that allow it (mobile / PWA / Tauri WebView)
     try {
@@ -104,9 +108,11 @@
             ? 'lab'
             : $page.url.pathname.startsWith('/tools')
             ? 'tools'
-            : $page.url.pathname === '/'
-              ? 'welcome'
-              : 'settings'
+            : $page.url.pathname === '/documents'
+              ? 'documents'
+              : $page.url.pathname === '/'
+                ? 'welcome'
+                : 'settings'
   );
 </script>
 
@@ -186,6 +192,16 @@
       >
         <Wrench size={12} /> {m.tabTools()}
       </button>
+      {#if sgdsState.configured}
+        <button
+          class="pix-btn-reset {pageId === 'documents' ? 'active-ws' : ''}"
+          data-testid="nav-documents"
+          style="padding: 4px 16px; font-weight: bold; border-color: {pageId === 'documents' ? 'var(--pix-cyan)' : 'var(--pix-border)'}; background: {pageId === 'documents' ? 'var(--pix-bg-2)' : 'var(--pix-bg-3)'}; color: {pageId === 'documents' ? 'var(--pix-cyan)' : 'var(--pix-fg-dim)'}; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;"
+          onclick={() => goto('/documents')}
+        >
+          <Server size={12} /> {sgdsm.sgdsTitle()}
+        </button>
+      {/if}
 
     </div>
 
@@ -213,6 +229,7 @@
     </div>
     <AiCopilot />
     <SpdInspector />
+    <ProjectSaveDialog />
   </div>
 </main>
 

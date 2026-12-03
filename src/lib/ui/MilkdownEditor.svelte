@@ -107,7 +107,7 @@
     }
   }
 
-  // Handle local image file selector and encode to base64 for offline GxP compliance
+  // Read the selected image and embed it as a base64 data URI.
   function handleFileChange(e: Event) {
     const file = (e.target as HTMLInputElement).files?.[0];
     if (!file) return;

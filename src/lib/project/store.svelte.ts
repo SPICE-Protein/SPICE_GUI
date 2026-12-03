@@ -33,6 +33,16 @@ import { encodeProject, decodeProjectAsync, looksLikeContainer } from './contain
 import { backend, isTauri } from '$lib/backend/api';
 import { pushToast } from '$lib/ui/toast.svelte.ts';
 import * as m from '$lib/paraglide/messages.js';
+import { requestProjectSaveTarget } from './saveTarget.svelte';
+import { getSgdsClient, sgdsState } from '$lib/sgds/store.svelte';
+import type { SgdsDocument } from '$lib/sgds/types';
+import {
+  clearRemoteProject,
+  loadRemoteProject,
+  storeRemoteProject,
+  targetFromDocument,
+  type RemoteProjectTarget,
+} from '$lib/sgds/projectTarget';
 
 export type ProjectHandoff =
   | { nonce: number; type: 'openDoc'; docId: string; kind: ProjectDocKind }
@@ -44,6 +54,8 @@ export interface SaveResult {
   error?: string;
   canceled?: boolean;
   snapshotOnly?: boolean;
+  /** Saved as a new version of a Document Server document. */
+  remote?: boolean;
 }
 
 const KEY_CURRENT = 'spice_project_current';
@@ -464,6 +476,20 @@ class ProjectStore {
     // On disk: private SPJB binary container (float32 chunks + raw image
     // blobs + gzip). localStorage snapshots stay plain JSON text.
     const data = await encodeProject(this.current);
+    if (!silent) {
+      const remote = sgdsState.configured ? loadRemoteProject(this.current.meta.id) : null;
+      if (remote) return this.saveRemoteProject(remote, data);
+      if (!this.filePath) {
+        const target = await requestProjectSaveTarget(this.current.meta.name, data);
+        if (target === 'cancel') return { ok: false, canceled: true };
+        if (target === 'server') {
+          // The dialog uploads and calls markSavedToServer before resolving.
+          this.upsertRegistry();
+          this.persistNow();
+          return { ok: true, remote: true };
+        }
+      }
+    }
     const r: WriteResult = await writeProjectText(data, this.current.meta.name, this.filePath, !silent);
     if (r.saved) {
       if (r.path) this.filePath = r.path;
@@ -483,13 +509,64 @@ class ProjectStore {
     return { ok: false, error: r.error, canceled: r.canceled };
   }
 
+  /** A successful upload is the save. Drop the old local path so the next
+   *  Ctrl+S keeps writing to the server instead of a stale desktop copy. */
+  markSavedToServer(document: SgdsDocument): void {
+    if (!this.current) return;
+    const target = targetFromDocument(this.current.meta.id, document);
+    storeRemoteProject(target);
+    this.filePath = null;
+    this.dirty = false;
+    this.upsertRegistry();
+    this.writePerProjectSnapshot();
+    this.persistNow();
+  }
+
+  private async saveRemoteProject(target: RemoteProjectTarget, data: Uint8Array): Promise<SaveResult> {
+    if (!this.current) return { ok: false, error: 'no project open' };
+    let lockHeader: string | null = null;
+    try {
+      const client = getSgdsClient();
+      const lock = await client.acquireLock(target.documentId);
+      lockHeader = lock.lockHeader;
+      const fresh = await client.getDocument(target.documentId);
+      const updated = await client.replaceContent(
+        fresh.document,
+        data,
+        'application/x-spice-project',
+        lock.lockHeader,
+      );
+      storeRemoteProject(targetFromDocument(this.current.meta.id, updated));
+      this.filePath = null;
+      this.dirty = false;
+      this.upsertRegistry();
+      this.writePerProjectSnapshot();
+      this.persistNow();
+      return { ok: true, remote: true };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : String(error) };
+    } finally {
+      if (lockHeader) {
+        await getSgdsClient().releaseLock(target.documentId, lockHeader).catch(() => {});
+      }
+    }
+  }
+
   async saveAs(): Promise<SaveResult> {
     if (!this.current) return { ok: false, error: 'no project open' };
     touchUpdated(this.current);
     const data = await encodeProject(this.current);
+    const target = await requestProjectSaveTarget(this.current.meta.name, data);
+    if (target === 'cancel') return { ok: false, canceled: true };
+    if (target === 'server') {
+      this.upsertRegistry();
+      this.persistNow();
+      return { ok: true, remote: true };
+    }
     const r = await writeProjectWithDialog(data, this.current.meta.name);
     if (r.saved) {
       if (r.path) this.filePath = r.path;
+      clearRemoteProject(this.current.meta.id);
       this.dirty = false;
       this.upsertRegistry();
       this.writePerProjectSnapshot();

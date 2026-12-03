@@ -2474,7 +2474,7 @@ import { Search, Plus, Trash2, GitMerge, FlaskConical as FlaskIcon, CaseSensitiv
       if (r.ok) {
         isProjectDirty = false;
         if (r.path) pushLog(m.logProjectDocSaved({ v1: r.path }));
-        else if (!opts?.silent) pushToast('info', m.projectSavedToast(), m.projectNeverSaved());
+        else if (!opts?.silent && !r.remote) pushToast('info', m.projectSavedToast(), m.projectNeverSaved());
       } else if (r.error && !opts?.silent) {
         pushToast('error', m.projectSaveFailedToast(), r.error);
       }

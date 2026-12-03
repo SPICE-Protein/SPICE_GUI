@@ -213,7 +213,7 @@ pub async fn sync_rebase_db(app: tauri::AppHandle) -> Result<Vec<EnzymeData>, St
     let mut enzymes = Vec::new();
     
     if text.is_empty() {
-        // Attempt to load from local cache if present
+        // Use the on-disk cache when present.
         if cache_path.exists() {
             if let Ok(cache_data) = std::fs::read_to_string(&cache_path) {
                 if let Ok(cached_enzymes) = serde_json::from_str::<Vec<EnzymeData>>(&cache_data) {
@@ -222,7 +222,7 @@ pub async fn sync_rebase_db(app: tauri::AppHandle) -> Result<Vec<EnzymeData>, St
             }
         }
 
-        // High-quality offline fallback (SnapGene standard enzymes)
+        // Built-in SnapGene standard enzymes used when sync is unavailable.
         let fallback = vec![
             EnzymeData { name: "EcoRI".to_string(), motif: "GAATTC".to_string(), cut_index: 1, is_blunt: false },
             EnzymeData { name: "BamHI".to_string(), motif: "GGATCC".to_string(), cut_index: 1, is_blunt: false },
@@ -299,7 +299,7 @@ pub struct FeatureEntry {
 }
 
 /// Async fetch + parse of the NCBI UniVec_Core vector-feature database (public domain).
-/// Mirrors sync_rebase_db: on-disk cache + graceful empty-list offline fallback.
+/// Mirrors sync_rebase_db: use the on-disk cache, then return an empty list.
 /// Each record's defline (`gnl|uv|<parent>:<span> <description>`) yields the element name,
 /// and the sequence line(s) yield the contiguous <=50bp element used for annotation.
 #[tauri::command]
@@ -350,7 +350,7 @@ pub async fn sync_unevec_db(app: tauri::AppHandle) -> Result<Vec<FeatureEntry>, 
     };
 
     if text.is_empty() {
-        // Offline: reuse the last good sync (disk cache) or nothing.
+        // Reuse the last successful sync from the disk cache, or return nothing.
         return Ok(from_cache().unwrap_or_default());
     }
 

@@ -1,6 +1,6 @@
 # SPICE GUI Documentation
 
-SPICE GUI is a local-first desktop workbench for gene editing, protein work, and bench analysis. This documentation is a task-oriented manual: each page explains the interface, the workflow, the exports, and the limits.
+SPICE GUI is a desktop workbench for gene editing, protein work, and bench analysis. This documentation is a task-oriented manual: each page explains the interface, the workflow, the exports, and the limits.
 
 **Version:** matches SPICE GUI v0.7.0. The interface is available in Simplified Chinese, English, Japanese, Korean, German, Dutch, and Swedish. Screenshots use English, and labels in the manual match the English UI.
 
@@ -15,6 +15,7 @@ SPICE GUI is a local-first desktop workbench for gene editing, protein work, and
 - [Protein Workstation](protein-workstation.md) — folding, structure import, MD verification, pockets, phase scans, mutation design, high-throughput screening, and export.
 - [Project Hub](project-hub.md) — projects, embedded documents, journal pages, Presenter, ELN signing, attachments, and backups.
 - [Lab Operations](lab-operations.md) — inventory registry for strains, plasmids, primers, reagents, and samples; protocol templates, runs, and run sheets.
+- [Document Server](document-server.md) — connect to a lab SGDS server, browse shared files, take edit locks, restore versions, and discuss in threads.
 - [Lua Scripting](scripting.md) — script the Gene Editor with Lua 5.4: API, built-in scripts, limits, and patch review.
 - [AI Co-Pilot](ai-copilot.md) — endpoint setup, context, structured imports, tools, agent mode, MCP, and audit.
 - [Settings](settings.md) — language, theme, models, SPD, ORCID, database syncs, keymap, and save semantics.
@@ -30,11 +31,12 @@ SPICE GUI is a local-first desktop workbench for gene editing, protein work, and
 - [Image annotator](tools/annotate.md)
 - [Phylogenetic tree tool](tools/tree.md)
 - [Figure Studio](tools/figure.md)
+- [Data Studio](tools/data.md)
 
 ## Reference
 
 - [Panel reference](panels/README.md) — one page per Gene Editor panel and Protein Workstation pane, with screenshots.
-- [Data and safety](data-and-safety.md) — where data lives, what leaves the machine, credentials, ELN signature limits, and backups.
+- [Data and safety](data-and-safety.md) — where data lives, which features use the network, credentials, ELN signature limits, and backups.
 - [Troubleshooting](troubleshooting.md) — models, detection, exports, projects, ELN, SPD, AI, performance, and reporting a problem.
 - [Project README](https://github.com/SPICE-Protein/SPICE_GUI#readme) — architecture, development, and build instructions.
 - [Latest release and installers](https://github.com/SPICE-Protein/SPICE_GUI/releases)

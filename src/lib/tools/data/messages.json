@@ -261,6 +261,7 @@
     "dataGraphWarnings": "{count} 条提示",
     "dataGraphNodeTitlePlaceholder": "节点名称",
     "dataGraphDelete": "删除节点",
+    "dataGraphDeleteEdge": "删除连线",
     "dataGraphSourceHint": "从文档表格读取；列留空表示全部。",
     "dataGraphColumns": "列",
     "dataGraphOffset": "跳过行",
@@ -323,7 +324,10 @@
     "dataSeriesWidth": "线宽",
     "dataCopyFigure": "复制图片",
     "dataCopyDone": "已复制到剪贴板",
-    "dataCopyFailed": "无法复制图片"
+    "dataCopyFailed": "无法复制图片",
+    "dataGraphErrInput": "上游节点没有输出。",
+    "dataGraphErrNoChart": "这里需要连入一个图表节点。",
+    "dataGraphErrCycle": "连接形成了循环。"
   },
   "en": {
     "toolsDataTitle": "Data Studio",
@@ -587,6 +591,7 @@
     "dataGraphWarnings": "{count} warnings",
     "dataGraphNodeTitlePlaceholder": "Node name",
     "dataGraphDelete": "Delete node",
+    "dataGraphDeleteEdge": "Delete connection",
     "dataGraphSourceHint": "Reads the document table; leave columns empty for all.",
     "dataGraphColumns": "Columns",
     "dataGraphOffset": "Skip rows",
@@ -649,7 +654,10 @@
     "dataSeriesWidth": "Line width",
     "dataCopyFigure": "Copy figure",
     "dataCopyDone": "Copied to clipboard",
-    "dataCopyFailed": "Could not copy the figure"
+    "dataCopyFailed": "Could not copy the figure",
+    "dataGraphErrInput": "Upstream node did not produce a result.",
+    "dataGraphErrNoChart": "Connect a chart to this panel.",
+    "dataGraphErrCycle": "The connection forms a cycle."
   },
   "ja": {
     "toolsDataTitle": "データスタジオ",
@@ -913,6 +921,7 @@
     "dataGraphWarnings": "警告 {count} 件",
     "dataGraphNodeTitlePlaceholder": "ノード名",
     "dataGraphDelete": "ノードを削除",
+    "dataGraphDeleteEdge": "接続を削除",
     "dataGraphSourceHint": "文書テーブルから読み取ります。列を空にするとすべて使用します。",
     "dataGraphColumns": "列",
     "dataGraphOffset": "先頭行をスキップ",
@@ -975,7 +984,10 @@
     "dataSeriesWidth": "線幅",
     "dataCopyFigure": "図をコピー",
     "dataCopyDone": "クリップボードにコピーしました",
-    "dataCopyFailed": "図をコピーできませんでした"
+    "dataCopyFailed": "図をコピーできませんでした",
+    "dataGraphErrInput": "上流のノードが結果を出力していません。",
+    "dataGraphErrNoChart": "このパネルにはグラフを接続してください。",
+    "dataGraphErrCycle": "接続が循環しています。"
   },
   "ko": {
     "toolsDataTitle": "데이터 스튜디오",
@@ -1239,6 +1251,7 @@
     "dataGraphWarnings": "경고 {count}개",
     "dataGraphNodeTitlePlaceholder": "노드 이름",
     "dataGraphDelete": "노드 삭제",
+    "dataGraphDeleteEdge": "연결 삭제",
     "dataGraphSourceHint": "문서 표에서 읽습니다. 열을 비우면 전체를 사용합니다.",
     "dataGraphColumns": "열",
     "dataGraphOffset": "건너뛸 행",
@@ -1301,7 +1314,10 @@
     "dataSeriesWidth": "선 너비",
     "dataCopyFigure": "그림 복사",
     "dataCopyDone": "클립보드에 복사했습니다",
-    "dataCopyFailed": "그림을 복사할 수 없습니다"
+    "dataCopyFailed": "그림을 복사할 수 없습니다",
+    "dataGraphErrInput": "상위 노드가 결과를 내지 않았습니다.",
+    "dataGraphErrNoChart": "이 패널에는 차트를 연결하세요.",
+    "dataGraphErrCycle": "연결이 순환합니다."
   },
   "de": {
     "toolsDataTitle": "Datenstudio",
@@ -1565,6 +1581,7 @@
     "dataGraphWarnings": "{count} Warnungen",
     "dataGraphNodeTitlePlaceholder": "Knotenname",
     "dataGraphDelete": "Knoten löschen",
+    "dataGraphDeleteEdge": "Verbindung löschen",
     "dataGraphSourceHint": "Liest die Dokumenttabelle; leere Spaltenauswahl nutzt alle.",
     "dataGraphColumns": "Spalten",
     "dataGraphOffset": "Zeilen überspringen",
@@ -1627,7 +1644,10 @@
     "dataSeriesWidth": "Linienbreite",
     "dataCopyFigure": "Abbildung kopieren",
     "dataCopyDone": "In die Zwischenablage kopiert",
-    "dataCopyFailed": "Abbildung konnte nicht kopiert werden"
+    "dataCopyFailed": "Abbildung konnte nicht kopiert werden",
+    "dataGraphErrInput": "Der vorgelagerte Knoten liefert kein Ergebnis.",
+    "dataGraphErrNoChart": "Diesem Panel fehlt ein Diagramm.",
+    "dataGraphErrCycle": "Die Verbindung bildet einen Zyklus."
   },
   "nl": {
     "toolsDataTitle": "Datastudio",
@@ -1891,6 +1911,7 @@
     "dataGraphWarnings": "{count} waarschuwingen",
     "dataGraphNodeTitlePlaceholder": "Knooppuntnaam",
     "dataGraphDelete": "Knooppunt verwijderen",
+    "dataGraphDeleteEdge": "Verbinding verwijderen",
     "dataGraphSourceHint": "Leest de documenttabel; lege kolomkeuze gebruikt alle.",
     "dataGraphColumns": "Kolommen",
     "dataGraphOffset": "Rijen overslaan",
@@ -1953,7 +1974,10 @@
     "dataSeriesWidth": "Lijndikte",
     "dataCopyFigure": "Figuur kopiëren",
     "dataCopyDone": "Naar klembord gekopieerd",
-    "dataCopyFailed": "Figuur kon niet worden gekopieerd"
+    "dataCopyFailed": "Figuur kon niet worden gekopieerd",
+    "dataGraphErrInput": "De bovenliggende knoop levert geen resultaat.",
+    "dataGraphErrNoChart": "Verbind een grafiek met dit paneel.",
+    "dataGraphErrCycle": "De verbinding vormt een cyclus."
   },
   "sv": {
     "toolsDataTitle": "Datastudio",
@@ -2217,6 +2241,7 @@
     "dataGraphWarnings": "{count} varningar",
     "dataGraphNodeTitlePlaceholder": "Nodnamn",
     "dataGraphDelete": "Ta bort nod",
+    "dataGraphDeleteEdge": "Ta bort anslutning",
     "dataGraphSourceHint": "Läser dokumenttabellen. Tomt kolomval använder alla.",
     "dataGraphColumns": "Kolumner",
     "dataGraphOffset": "Hoppa över rader",
@@ -2279,6 +2304,9 @@
     "dataSeriesWidth": "Linjebredd",
     "dataCopyFigure": "Kopiera figur",
     "dataCopyDone": "Kopierades till urklipp",
-    "dataCopyFailed": "Det gick inte att kopiera figuren"
+    "dataCopyFailed": "Det gick inte att kopiera figuren",
+    "dataGraphErrInput": "Den föregående noden gav inget resultat.",
+    "dataGraphErrNoChart": "Anslut ett diagram till panelen.",
+    "dataGraphErrCycle": "Anslutningen bildar en cykel."
   }
 }

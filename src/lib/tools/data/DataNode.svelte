@@ -42,6 +42,19 @@
     }
   }
 
+  function errorLabel(code: string): string {
+    switch (code) {
+      case 'input-failed':
+        return m.dataGraphErrInput();
+      case 'no-chart':
+        return m.dataGraphErrNoChart();
+      case 'cycle':
+        return m.dataGraphErrCycle();
+      default:
+        return code;
+    }
+  }
+
   const shape = $derived.by(() => {
     const output = data.output;
     if (!output) return '';
@@ -65,7 +78,7 @@
   </div>
   <div class="gnode-title">{data.title || kindLabel(data.kind)}</div>
   {#if data.error}
-    <div class="gnode-error" title={data.error}>{data.error}</div>
+    <div class="gnode-error" title={data.error}>{errorLabel(data.error)}</div>
   {:else if data.output?.kind === 'figure'}
     <div class="gnode-thumb">{@html data.output.svg}</div>
   {:else if shape}

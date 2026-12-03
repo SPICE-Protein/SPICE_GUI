@@ -81,8 +81,7 @@
     }
   });
 
-  // Genome-wide off-target search state. Genomes are pasted or loaded as
-  // FASTA text; nothing leaves the app.
+  // Genome-wide off-target search state. Genomes are pasted or loaded as FASTA text.
   let genomeText = $state('');
   let offMaxMismatch = $state(4);
   let offHits = $state<OfftargetHit[]>([]);

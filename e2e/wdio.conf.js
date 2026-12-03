@@ -6,6 +6,12 @@ import { fileURLToPath } from 'node:url';
 import { startSpdMock, stopSpdMock } from './spdMock.js';
 import { AI_MOCK_URL, startAiMock, stopAiMock } from './aiMock.js';
 import { startBlastMock, stopBlastMock } from './blastMock.js';
+import {
+  SGDS_MOCK_TOKEN,
+  SGDS_MOCK_URL,
+  startSgdsMock,
+  stopSgdsMock,
+} from './sgdsMock.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -156,6 +162,8 @@ const embeddedPort = await resolveEmbeddedPortOnce();
 let spdMockServer = null;
 let aiMockServer = null;
 let blastMockServer = null;
+let sgdsMockServer = null;
+const externalSgdsUrl = process.env.SGDS_E2E_URL || '';
 
 export const config = {
   // Hooks live in the config object itself: the CLI launcher reads them from
@@ -166,6 +174,15 @@ export const config = {
     spdMockServer = await startSpdMock();
     aiMockServer = await startAiMock();
     blastMockServer = await startBlastMock();
+    // A caller-supplied SGDS endpoint targets a real deployment; otherwise run
+    // the fixture-backed stand-in so the default suite is self-contained.
+    if (externalSgdsUrl) {
+      console.log(`[e2e] SGDS: using external server ${externalSgdsUrl}`);
+    } else {
+      sgdsMockServer = await startSgdsMock();
+      process.env.SGDS_E2E_URL = SGDS_MOCK_URL;
+      process.env.SGDS_E2E_TOKEN = SGDS_MOCK_TOKEN;
+    }
     // Copilot specs point the app at this endpoint after each localStorage reset.
     process.env.SPICE_AI_MOCK_URL = AI_MOCK_URL;
   },
@@ -173,9 +190,11 @@ export const config = {
     await stopSpdMock(spdMockServer);
     await stopAiMock(aiMockServer);
     await stopBlastMock(blastMockServer);
+    await stopSgdsMock(sgdsMockServer);
     spdMockServer = null;
     aiMockServer = null;
     blastMockServer = null;
+    sgdsMockServer = null;
   },
 
   runner: 'local',

@@ -2,7 +2,7 @@
 
 ![Vector template assembly panel with the embedded cassette builder and SPD template section](../images/gene-vector-template.webp)
 
-Vector Template Assembly places an expression cassette into a vector backbone, reports the combined construct, and validates it against structural rules. It embeds the Expression Cassette Builder for the insert and adds an SPD section for publishing and loading shared vector templates. Local assembly and validation run offline; the SPD section uses the configured server and requires an API token.
+Vector Template Assembly places an expression cassette into a vector backbone, reports the combined construct, and validates it against structural rules. It embeds the Expression Cassette Builder for the insert and adds an SPD section for publishing and loading shared vector templates. Assembly and validation run in the app; the SPD section uses the configured server and requires an API token.
 
 **Menu:** **Cloning & Design → Vector template assembly** · **Type:** floating panel
 

@@ -775,6 +775,28 @@ export function normalizeTests(raw: unknown): DataTests {
 
 // ------------------------------------------------------------- graph schema
 
+/** Value a node exposes to its outgoing edges; null means it has no output. */
+export function graphNodeOutput(kind: DataGraphNodeKind): 'table' | 'figure' | null {
+  if (kind === 'panel') return null;
+  return kind === 'chart' ? 'figure' : 'table';
+}
+
+/** Value a node accepts on its incoming edges; null means it has no input. */
+export function graphNodeInput(kind: DataGraphNodeKind): 'table' | 'figure' | null {
+  if (kind === 'source') return null;
+  return kind === 'panel' ? 'figure' : 'table';
+}
+
+export function graphMaxInputs(kind: DataGraphNodeKind): number {
+  if (kind === 'source') return 0;
+  return kind === 'panel' ? 8 : 1;
+}
+
+export function graphCanFeed(source: DataGraphNodeKind, target: DataGraphNodeKind): boolean {
+  const output = graphNodeOutput(source);
+  return output !== null && graphNodeInput(target) === output;
+}
+
 const NODE_KINDS: DataGraphNodeKind[] = [
   'source',
   'filter',
@@ -983,19 +1005,44 @@ export function normalizeGraph(raw: unknown): DataGraph {
       config: readNodeConfig(kind, record.config)
     } as DataGraphNode);
   }
+  const kindById = new Map(nodes.map((node) => [node.id, node.kind]));
   const edges: DataGraphEdge[] = [];
   const edgeIds = new Set<string>();
+  const inputCounts = new Map<string, number>();
+  const reaches = (from: string, to: string, visited = new Set<string>()): boolean => {
+    if (from === to) return true;
+    if (visited.has(from)) return false;
+    visited.add(from);
+    return edges.some((edge) => edge.source === from && reaches(edge.target, to, visited));
+  };
   if (Array.isArray(source.edges)) {
     for (const [index, item] of source.edges.entries()) {
       const record = asRecord(item);
       const from = readString(record.source).trim();
       const to = readString(record.target).trim();
       if (!seen.has(from) || !seen.has(to) || from === to) continue;
+      const fromKind = kindById.get(from);
+      const toKind = kindById.get(to);
+      if (!fromKind || !toKind) continue;
+      // Accept either drag direction, then keep only edges that carry the
+      // producer's value into an input that expects it.
+      let sourceId = from;
+      let targetId = to;
+      if (!graphCanFeed(fromKind, toKind)) {
+        if (!graphCanFeed(toKind, fromKind)) continue;
+        sourceId = to;
+        targetId = from;
+      }
+      const cap = graphMaxInputs(kindById.get(targetId) ?? 'source');
+      const count = inputCounts.get(targetId) ?? 0;
+      if (count >= cap) continue;
+      if (reaches(targetId, sourceId)) continue;
       let id = readString(record.id).trim().slice(0, 64) || `edge-${index + 1}`;
       if (edgeIds.has(id)) id = `edge-${index + 1}-${edgeIds.size}`;
       if (edgeIds.has(id)) continue;
       edgeIds.add(id);
-      edges.push({ id, source: from, target: to });
+      inputCounts.set(targetId, count + 1);
+      edges.push({ id, source: sourceId, target: targetId });
     }
   }
   return { version: GRAPH_VERSION, nodes, edges };

@@ -121,17 +121,20 @@ export async function executeGraph(
     if (!node) continue;
     const inputIds = inputsOf(id);
     const inputOutputs: GraphOutput[] = [];
-    let failed = false;
+    let missing = 0;
     for (const inputId of inputIds) {
       const output = outputs.get(inputId);
-      if (!output) {
-        failed = true;
-        break;
-      }
-      inputOutputs.push(output);
+      if (!output) missing += 1;
+      else inputOutputs.push(output);
     }
-    if (failed) {
+    // A panel composes whatever figures arrived; a failed table branch beside
+    // it must not blank the whole figure. Every other node needs all inputs.
+    if (missing && node.kind !== 'panel') {
       errors.set(id, 'input-failed');
+      continue;
+    }
+    if (node.kind === 'panel' && !inputOutputs.some((output) => output.kind === 'figure')) {
+      errors.set(id, missing ? 'input-failed' : 'no-chart');
       continue;
     }
     const inputKeys = inputOutputs.map((output) => output.key);

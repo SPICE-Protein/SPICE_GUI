@@ -47,7 +47,7 @@ export function seqFromPdb(text: string): string {
   const isCif = text.includes('_atom_site.');
   
   if (isCif) {
-    // Robust mmCIF sequence parser
+    // Parse the polymer sequence from an mmCIF file.
     let inAtomSiteLoop = false;
     let headers: string[] = [];
     

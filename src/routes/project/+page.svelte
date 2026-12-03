@@ -90,6 +90,7 @@
   const pages = $derived(projectStore.activePages);
   const activePage = $derived(projectStore.activeJournalPage);
 
+
   // Protocol run attached to the active journal page.
   let runPickerOpen = $state(false);
   let runTemplateId = $state('');
@@ -226,6 +227,7 @@
   async function doSave() {
     if (!projectStore.hasOpenProject) return;
     const r = await projectStore.saveActiveDoc();
+    if (r.remote) return; // the upload dialog already reported the save
     if (r.ok && r.path) pushToast('success', m.projectSavedToast(), r.path);
     else if (r.ok && !r.snapshotOnly) pushToast('success', m.projectSavedToast());
     else if (r.canceled) pushToast('info', m.projectSaveCanceled());
@@ -235,6 +237,7 @@
   async function doSaveAs() {
     if (!projectStore.hasOpenProject) return;
     const r = await projectStore.saveAs();
+    if (r.remote) return;
     if (r.ok && r.path) pushToast('success', m.projectSavedToast(), r.path);
     else if (r.ok) pushToast('success', m.projectSavedToast());
     else if (r.canceled) pushToast('info', m.projectSaveCanceled());
@@ -439,8 +442,8 @@
     <span class="tb-led" style="background: {pj ? (projectStore.dirty ? 'var(--pix-red)' : 'var(--pix-green)') : 'var(--pix-border-hi)'}"
       title={pj ? (projectStore.dirty ? m.projectBannerUnsaved() : m.projectBannerSaved()) : ''}></span>
     {#if pj}
-      <button class="tb-btn" onclick={doSave} title="{m.projectSaveBtn()} · Ctrl+S"><Save size={13} /></button>
-      <button class="tb-btn" onclick={doSaveAs} title={m.projectSaveAsBtn()}><SaveAll size={13} /></button>
+      <button class="tb-btn" data-testid="project-save" onclick={doSave} title="{m.projectSaveBtn()} · Ctrl+S"><Save size={13} /></button>
+      <button class="tb-btn" data-testid="project-save-as" onclick={doSaveAs} title={m.projectSaveAsBtn()}><SaveAll size={13} /></button>
     {/if}
     <button class="tb-btn" data-testid="project-new" onclick={openNewProject} title={m.projectNewBtn()}><FilePlus size={13} /></button>
     <button class="tb-btn" onclick={() => openProjectFile?.click()} title={m.projectOpenBtn()}><FolderOpen size={13} /></button>
@@ -875,6 +878,7 @@
 
 <input type="file" accept=".spiceproj" style="display:none" bind:this={openProjectFile} onchange={onOpenFilePicked} />
 <input type="file" multiple style="display:none" bind:this={attachInput} onchange={onAttachPicked} />
+
 
 <Toaster />
 

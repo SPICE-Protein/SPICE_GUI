@@ -2,7 +2,7 @@
 
 ![NGS & Genomics Engine panel showing the FASTQ QC tab and read statistics](../images/gene-ngs.webp)
 
-The NGS & Genomics Engine gathers five short-read and prokaryotic-genomics tools in one panel: FASTQ quality control, adapter trimming, ORF-based gene prediction, CRISPR array detection, and read mapping with single-nucleotide variant calling. The open editor sequence supplies the template or reference for every tab that needs one, and reads are pasted as text, so nothing leaves the app.
+The NGS & Genomics Engine gathers five short-read and prokaryotic-genomics tools in one panel: FASTQ quality control, adapter trimming, ORF-based gene prediction, CRISPR array detection, and read mapping with single-nucleotide variant calling. The open editor sequence supplies the template or reference for every tab that needs one, and reads are pasted as text.
 
 **Menu:** **Cloning & Design → NGS & Genomics Engine** · **Type:** floating panel
 

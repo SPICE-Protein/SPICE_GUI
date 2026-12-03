@@ -51,7 +51,7 @@
   import GraphCanvas from './GraphCanvas.svelte';
   import GraphInspector from './GraphInspector.svelte';
   import { DATA_FILE_EXTENSION, dataFileName, encodeDataFile, readDataFile } from './container';
-  import { createNode, incomingEdges, inputArity, nextNodeId, starterGraph } from './graph';
+  import { createNode, incomingEdges, nextNodeId, normalizeConnection, starterGraph } from './graph';
   import { createGraphCache, executeGraph, type GraphContext, type GraphOutput } from './graphRun';
   import { runTableScript } from './tableScript';
   import { DOCUMENT_OPEN_EVENT, takePendingDocument } from '$lib/tools/shared/pendingDocument';
@@ -1088,12 +1088,12 @@
       ? { x: anchor.x + 280, y: anchor.y }
       : { x: 60 + 260 * (graph.nodes.length % 3), y: 80 + 150 * Math.floor(graph.nodes.length / 3) };
     const node = createNode(graphAddKind, id, position, project.table);
-    let edges = graph.edges;
-    const anchorProducesTable = anchor && anchor.kind !== 'chart' && anchor.kind !== 'panel';
-    if (anchor && anchorProducesTable && inputArity(graphAddKind).min > 0) {
-      edges = [...edges, { id: `edge-${Date.now().toString(36)}`, source: anchor.id, target: id }];
-    }
-    project.graph = { ...graph, nodes: [...graph.nodes, node], edges };
+    const draft: DataGraph = { ...graph, nodes: [...graph.nodes, node] };
+    const connection = anchor ? normalizeConnection(draft, anchor.id, id) : null;
+    const edges = connection
+      ? [...graph.edges, { id: `edge-${Date.now().toString(36)}`, ...connection }]
+      : graph.edges;
+    project.graph = { ...draft, edges };
     graphSelected = id;
   }
 
@@ -2995,13 +2995,15 @@
   }
 
   .dt-graph :global(.ginspector) {
-    width: 288px;
-    flex: 0 0 288px;
+    width: 340px;
+    flex: 0 0 340px;
+    box-sizing: border-box;
   }
 
   .dt-graph-hint {
-    width: 288px;
-    flex: 0 0 288px;
+    width: 340px;
+    flex: 0 0 340px;
+    box-sizing: border-box;
     margin: 0;
     padding: 14px;
     color: var(--pix-fg-dim);
@@ -3118,6 +3120,24 @@
 
     .dt-title-field {
       display: none;
+    }
+
+    .dt-graph {
+      flex-direction: column;
+      height: auto;
+    }
+
+    .dt-graph-main {
+      min-height: 460px;
+    }
+
+    .dt-graph :global(.ginspector),
+    .dt-graph-hint {
+      width: auto;
+      flex: 0 0 auto;
+      max-height: 40vh;
+      border-left: 0;
+      border-top: 1px solid var(--pix-border);
     }
   }
 </style>

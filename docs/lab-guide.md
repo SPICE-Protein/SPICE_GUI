@@ -2,11 +2,9 @@
 
 **Applies to:** SPICE GUI v0.7.0 (Windows, macOS, Linux; Android build available)
 
-**Audience:** bench scientists, lab managers, and students who need to design constructs, record experiments, analyse gels and blots, and assemble figures without sending data to a server.
+**Audience:** bench scientists, lab managers, and students who need to design constructs, record experiments, analyse gels and blots, and assemble figures.
 
 This page is the map. Each workspace has a detailed manual; start here, then follow the page for the work you are doing.
-
-> **Local-first.** Sequences, images, projects, and results stay on your computer. Nothing is uploaded unless you explicitly publish to SPD, query an online database, or point the AI Co-Pilot at a remote endpoint.
 
 > **Model status.** The SPICE protein model is still under development. Fold, mutation, and MD results are exploratory and not publication-ready. The GelGenie image model is a separate, released model for gel and western-blot segmentation.
 
@@ -23,7 +21,7 @@ This page is the map. Each workspace has a detailed manual; start here, then fol
 | Quantify gels, blots, qPCR, plates, colonies, microscopy, trees, figures | [Bench tools](tools/README.md) |
 | Configure language, theme, models, SPD, ORCID, databases, keys | [Settings](settings.md) |
 | Use the optional assistant and its approval model | [AI Co-Pilot](ai-copilot.md) |
-| Understand what leaves the machine and how to back up | [Data and safety](data-and-safety.md) |
+| Understand storage, network access, and backups | [Data and safety](data-and-safety.md) |
 | Fix a specific problem | [Troubleshooting](troubleshooting.md) |
 
 The bench-tool pages are listed individually in [Bench tools](tools/README.md): [Gel](tools/gel.md), [Western blot](tools/blot.md), [qPCR](tools/qpcr.md), [Plate layout](tools/plate.md), [Colony counter](tools/colony.md), [Image annotator](tools/annotate.md), [Phylogenetic tree](tools/tree.md), and [Figure Studio](tools/figure.md).
@@ -89,7 +87,7 @@ The full sequence is in [Getting started](getting-started.md).
 ### 4.5 Lab manager or PI path
 
 1. [Project Hub](project-hub.md): project structure, journal, Presenter, ELN signing, backup checklist.
-2. [Data and safety](data-and-safety.md): where data lives, what leaves the machine, retention.
+2. [Data and safety](data-and-safety.md): where data lives, which features use the network, and retention.
 3. [Settings §8](settings.md): credential storage and shared-workstation notes.
 4. [Troubleshooting](troubleshooting.md): the failure modes to expect.
 
@@ -127,7 +125,7 @@ Gene Editor shortcuts are editable in **Settings → Keymap Settings**. `Mod` me
 ## 8. Where to get help
 
 - [Troubleshooting](troubleshooting.md) for models, detection, exports, projects, ELN, SPD, and AI.
-- [Data and safety](data-and-safety.md) for privacy, credentials, and backups.
+- [Data and safety](data-and-safety.md) for storage, credentials, and backups.
 - The [releases page](https://github.com/SPICE-Protein/SPICE_GUI/releases) for installers and release notes.
 - The [project README](https://github.com/SPICE-Protein/SPICE_GUI#readme) for architecture and development setup.
 

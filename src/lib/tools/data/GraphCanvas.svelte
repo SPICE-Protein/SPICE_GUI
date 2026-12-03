@@ -6,6 +6,8 @@
   import { untrack } from 'svelte';
   import '@xyflow/svelte/dist/style.css';
   import DataNode from './DataNode.svelte';
+  import GraphEdge from './GraphEdge.svelte';
+  import { normalizeConnection } from './graph';
   import type { GraphOutput } from './graphRun';
   import type { DataGraph, DataGraphNode } from './types';
 
@@ -22,6 +24,7 @@
   let { graph, outputs, errors, selected, running, onselect, ongraphchange }: Props = $props();
 
   const nodeTypes = { data: DataNode };
+  const edgeTypes = { graph: GraphEdge };
   let nodes = $state<Node[]>([]);
   let edges = $state<Edge[]>([]);
   let structure = '';
@@ -62,7 +65,8 @@
       id: edge.id,
       source: edge.source,
       target: edge.target,
-      type: 'smoothstep'
+      type: 'graph',
+      data: { ondelete: removeEdge }
     }));
   });
 
@@ -90,15 +94,17 @@
 
   function handleConnect(connection: { source?: string | null; target?: string | null }): void {
     const { source, target } = connection;
-    if (!source || !target || source === target) return;
-    if (graph.edges.some((edge) => edge.source === source && edge.target === target)) return;
+    if (!source || !target) return;
+    const edge = normalizeConnection(graph, source, target);
+    if (!edge) return;
     ongraphchange({
       ...graph,
-      edges: [
-        ...graph.edges,
-        { id: `edge-${Date.now().toString(36)}`, source, target }
-      ]
+      edges: [...graph.edges, { id: `edge-${Date.now().toString(36)}`, ...edge }]
     });
+  }
+
+  function removeEdge(id: string): void {
+    ongraphchange({ ...graph, edges: graph.edges.filter((edge) => edge.id !== id) });
   }
 
   function handleDelete(deleted: { nodes: Node[]; edges: Edge[] }): void {
@@ -131,6 +137,7 @@
     bind:nodes
     bind:edges
     {nodeTypes}
+    {edgeTypes}
     fitView
     minZoom={0.2}
     maxZoom={1.8}

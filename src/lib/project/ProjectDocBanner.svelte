@@ -16,6 +16,7 @@
 
   async function saveToProject() {
     const r = await projectStore.saveActiveDoc();
+    if (r.remote) return;
     if (r.ok && !r.snapshotOnly) {
       pushToast('success', m.projectSavedToast(), r.path ?? undefined);
     } else if (r.ok) {

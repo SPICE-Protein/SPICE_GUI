@@ -251,20 +251,34 @@
     </label>
     {#each node.config.conditions as condition, index (index)}
       <div class="ginspector-condition" data-testid="data-graph-condition">
-        <select class="pix-input" value={condition.column} onchange={(event) => setCondition(index, { column: cell(event) })}>
+        <select
+          class="pix-input ginspector-condition-column"
+          value={condition.column}
+          onchange={(event) => setCondition(index, { column: cell(event) })}
+        >
           <option value="">—</option>
           {#each headers as header (header)}
             <option value={header}>{header}</option>
           {/each}
         </select>
-        <select class="pix-input" value={condition.op} onchange={(event) => setCondition(index, { op: cell(event) as FilterOperator })}>
+        <select
+          class="pix-input ginspector-condition-op"
+          value={condition.op}
+          onchange={(event) => setCondition(index, { op: cell(event) as FilterOperator })}
+        >
           {#each filterOps as option (option.id)}
             <option value={option.id}>{option.label}</option>
           {/each}
         </select>
+        <button
+          type="button"
+          class="ginspector-mini ginspector-condition-remove"
+          title={m.dataGraphDelete()}
+          onclick={() => removeCondition(index)}>✕</button
+        >
         {#if !['empty', 'notEmpty'].includes(condition.op)}
           <input
-            class="pix-input"
+            class="pix-input ginspector-condition-value"
             value={condition.value}
             placeholder={m.dataGraphConditionValue()}
             oninput={(event) => setCondition(index, { value: cell(event) })}
@@ -272,13 +286,12 @@
         {/if}
         {#if condition.op === 'between'}
           <input
-            class="pix-input"
+            class="pix-input ginspector-condition-value2"
             value={condition.value2}
             placeholder={m.dataGraphConditionValue2()}
             oninput={(event) => setCondition(index, { value2: cell(event) })}
           />
         {/if}
-        <button type="button" class="ginspector-mini" onclick={() => removeCondition(index)}>✕</button>
       </div>
     {/each}
     <button type="button" class="pix-btn ginspector-add" onclick={addCondition}>
@@ -769,11 +782,13 @@
   .ginspector {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: 12px;
+    gap: 12px;
+    padding: 14px;
+    overflow-x: hidden;
     overflow-y: auto;
     height: 100%;
     min-height: 0;
+    box-sizing: border-box;
     border-left: 1px solid var(--pix-border, #2d3442);
     background: var(--pix-panel, #171b23);
   }
@@ -784,10 +799,12 @@
   }
   .ginspector-title {
     flex: 1;
+    min-width: 0;
     font-weight: 600;
   }
   .ginspector-delete,
   .ginspector-mini {
+    flex: 0 0 auto;
     border: 1px solid var(--pix-border, #2d3442);
     background: transparent;
     color: var(--pix-muted, #8b94a7);
@@ -810,17 +827,42 @@
     min-width: 0;
   }
   .ginspector-row {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
   .ginspector-condition {
     display: grid;
-    grid-template-columns: 1fr 90px 1fr auto;
+    grid-template-columns: minmax(0, 1fr) 92px 24px;
     gap: 4px;
     align-items: center;
+    padding: 6px;
+    border: 1px solid var(--pix-border, #2d3442);
+    border-radius: 6px;
+    background: var(--pix-bg, #0e1117);
   }
-  .ginspector-condition input[placeholder] {
-    grid-column: span 2;
+  .ginspector-condition-column {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .ginspector-condition-op {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .ginspector-condition-remove {
+    grid-column: 3;
+    grid-row: 1;
+    padding: 2px 0;
+  }
+  .ginspector-condition-value,
+  .ginspector-condition-value2 {
+    grid-column: 1 / span 2;
+  }
+  .ginspector-condition-value {
+    grid-row: 2;
+  }
+  .ginspector-condition-value2 {
+    grid-row: 3;
   }
   .ginspector-checks {
     display: flex;

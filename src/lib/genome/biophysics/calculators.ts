@@ -319,8 +319,8 @@ export function fitElisaStandardCurve(
   parameters: { a: number; b: number; c: number; d: number };
   rSquared: number;
 } {
-  // Since non-linear Marquardt-Levenberg estimation is heavy in client browser JS,
-  // we use a highly robust log-logit linear transformation fallback for calibration:
+  // Marquardt-Levenberg estimation is heavy in browser JS, so calibration falls
+  // back to a log-logit linear fit:
   // logit(y_scaled) = b * log10(x) - b * log10(c)
   // Standard limits
   const ods = standards.map(s => s.odValue);

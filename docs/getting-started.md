@@ -1,6 +1,6 @@
 # Getting Started
 
-SPICE GUI is a local-first desktop workbench for gene editing, protein work, and bench analysis. This page gets you from a fresh install to a first useful result.
+SPICE GUI is a desktop workbench for gene editing, protein work, and bench analysis. This page gets you from a fresh install to a first useful result.
 
 ![SPICE GUI welcome page](images/welcome.webp)
 
@@ -133,9 +133,9 @@ This sequence exercises the main paths without needing a lab sample.
 | `.svg`, `.png`, `.tiff`, `.pdf`, `.pptx` | Figure and presentation exports. |
 | `.zip` | Reproducibility bundle or batch output. |
 
-## 8. Offline and privacy
+## 8. Network access
 
-The Gene Editor, Tools, Project Hub, local files, and GelGenie inference work offline. Internet access is needed only for optional features:
+Most features work without a network connection. These features need one:
 
 - SPD publishing and lookups.
 - Database syncs (REBASE, CARD, IGSC).
@@ -143,7 +143,7 @@ The Gene Editor, Tools, Project Hub, local files, and GelGenie inference work of
 - A remote AI endpoint.
 - Downloading the SPICE or GelGenie model.
 
-Images and sequences stay on the machine unless you explicitly publish or use a remote AI endpoint. See [Data and safety](data-and-safety.md) for the full picture.
+See [Data and safety](data-and-safety.md) for the full list of endpoints and the data each request carries.
 
 ## 9. Where to get help
 

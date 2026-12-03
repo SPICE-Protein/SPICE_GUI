@@ -82,6 +82,10 @@ Enter an ORCID iD in the **ORCID iD** field and click **Load profile**. The app 
 
 The profile is re-fetched when Settings opens and when the Gene Editor mounts. There is no periodic refresh. If the public ORCID API is unreachable, signing is blocked until the profile resolves.
 
+### 3.3 Document Server
+
+Enter the SGDS server URL and an API token, then click **Connect**. The token is generated in the server website under the account settings. On success the row shows the lab name and the **Document Server** tab appears in the top bar. **Disconnect** removes the URL and token from this app. See [Document Server](document-server.md) for the workspace.
+
 ## 4. Gene Editor settings
 
 ### 4.1 Database syncs

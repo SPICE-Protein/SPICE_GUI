@@ -23,6 +23,7 @@
   import { checkForUpdate, RELEASES_PAGE, type LatestRelease } from '$lib/update/release';
   import type { SpdHealth, SpdUserMe } from '$lib/spd/types';
   import { identityStore } from '$lib/identity/store.svelte';
+  import SgdsSettings from '$lib/sgds/SgdsSettings.svelte';
   import {
     GELGENIE_MODEL_URL,
     downloadGelGenie,
@@ -765,6 +766,9 @@
                 {/if}
                 {#if spdError}<div class="pix-num bad" style="font-size: 9px; word-break: break-all;">{spdError}</div>{/if}
               </div>
+
+              <Divider {...ui} />
+              <SgdsSettings />
 
               <div style="display: flex; flex-direction: column; gap: 4px;">
                 <span class="pix-dim">{m.orcidLabel()}</span>

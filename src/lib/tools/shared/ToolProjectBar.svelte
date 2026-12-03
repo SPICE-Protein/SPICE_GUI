@@ -61,6 +61,7 @@
       const preview = await safePreview();
       projectStore.updateActiveDocPreview(preview, getSummary?.());
       const r = await projectStore.saveActiveDoc();
+      if (r.remote) return;
       if (r.ok && !r.snapshotOnly) pushToast('success', m.projectSavedToast(), r.path ?? undefined);
       else if (r.ok) pushToast('info', m.projectBannerUnsaved(), m.projectNeverSaved());
       else if (r.error) pushToast('error', m.projectSaveFailedToast(), r.error);
