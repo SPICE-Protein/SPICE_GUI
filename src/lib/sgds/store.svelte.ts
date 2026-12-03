@@ -21,6 +21,18 @@ function readToken(): string {
   return storage()?.getItem(KEY_TOKEN) ?? '';
 }
 
+// Save the pair as soon as Connect is pressed, not only after the server
+// answers. A lab server is often down or unreachable on first setup, and
+// losing the address and token on restart forces the whole paste again.
+function writeCredentials(baseUrl: string, token: string): void {
+  const store = storage();
+  if (!store) return;
+  if (baseUrl) store.setItem(KEY_BASE, baseUrl);
+  else store.removeItem(KEY_BASE);
+  if (token) store.setItem(KEY_TOKEN, token);
+  else store.removeItem(KEY_TOKEN);
+}
+
 export const sgdsState = $state({
   baseUrl: readBase(),
   token: readToken(),
@@ -72,6 +84,7 @@ export async function connectSgds(baseUrl: string, token: string): Promise<boole
   sgdsState.connecting = true;
   sgdsState.connected = false;
   sgdsState.error = null;
+  writeCredentials(base, trimmed);
   activeClient = new SgdsClient(base, trimmed);
   try {
     if (!base) throw new Error('server URL is empty');
@@ -82,9 +95,6 @@ export async function connectSgds(baseUrl: string, token: string): Promise<boole
     applyLibraries(libraries);
     sgdsState.connected = true;
     sgdsState.configured = true;
-    const store = storage();
-    store?.setItem(KEY_BASE, base);
-    store?.setItem(KEY_TOKEN, trimmed);
     return true;
   } catch (error) {
     sgdsState.error = error instanceof Error ? error.message : String(error);

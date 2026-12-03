@@ -6,7 +6,7 @@ vi.mock('$lib/backend/api', () => ({ isTauri: () => false }));
 
 import { SgdsClient, normalizeSgdsBaseUrl } from '$lib/sgds/client';
 
-const base = 'http://100.81.107.106:8000';
+const base = 'http://example.com:8000';
 const token = 'sgds_e2e';
 
 function json(body: unknown, status = 200): Response {
@@ -34,7 +34,7 @@ function request(): { url: string; init: RequestInit } {
 
 describe('SGDS URL normalization', () => {
   it('adds a scheme to a bare host and strips a trailing /api', () => {
-    expect(normalizeSgdsBaseUrl('100.81.107.106:8000/api/')).toBe('http://100.81.107.106:8000');
+    expect(normalizeSgdsBaseUrl('example.com:8000/api/')).toBe('http://example.com:8000');
   });
 
   it('keeps https and trims trailing slashes', () => {

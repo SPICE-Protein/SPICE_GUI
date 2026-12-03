@@ -67,7 +67,7 @@
       data-testid="sgds-settings-url"
       type="url"
       bind:value={baseUrl}
-      placeholder="http://100.81.107.106:8000"
+      placeholder="https://files.example.com"
       autocomplete="off"
     />
   </label>
