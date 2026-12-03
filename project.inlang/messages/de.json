@@ -4347,6 +4347,7 @@
   "riskOriginNetwork": "synchronisiert",
   "riskOriginCache": "Cache",
   "riskOriginBuiltin": "mitgelieferte Stichprobe",
+  "riskOriginBundled": "beim Build mitgeliefert",
   "riskNeverSynced": "nie synchronisiert",
   "riskLocalCopyUsed": "Die zwischengespeicherte Kopie wird verwendet.",
   "riskExportBlocked": "Export blockiert",

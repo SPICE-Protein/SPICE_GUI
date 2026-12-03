@@ -4347,6 +4347,7 @@
   "riskOriginNetwork": "已联网同步",
   "riskOriginCache": "缓存",
   "riskOriginBuiltin": "内置示例",
+  "riskOriginBundled": "构建时内置",
   "riskNeverSynced": "从未同步",
   "riskLocalCopyUsed": "正在使用缓存副本。",
   "riskExportBlocked": "导出已阻止",

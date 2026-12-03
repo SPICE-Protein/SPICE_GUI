@@ -275,6 +275,7 @@
   function catalogOriginLabel(origin: string) {
     if (origin === 'network') return m.riskOriginNetwork();
     if (origin === 'cache') return m.riskOriginCache();
+    if (origin === 'bundled') return m.riskOriginBundled();
     return m.riskOriginBuiltin();
   }
 

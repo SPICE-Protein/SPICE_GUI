@@ -10,7 +10,7 @@ export interface Result<T> {
 }
 
 /** Where a risk catalog came from; never conflate the bundled sample with a sync. */
-export type RiskCatalogOrigin = 'network' | 'cache' | 'builtin';
+export type RiskCatalogOrigin = 'network' | 'cache' | 'bundled' | 'builtin';
 
 export interface RiskCatalogEnvelope<T> {
   source: string;

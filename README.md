@@ -59,6 +59,8 @@ pnpm tauri build  # installer for the host platform
 
 The first Rust build is slow: it compiles the engine, candle and ONNX Runtime. `pnpm dev` runs without Rust, a model or the engine; every Tauri command falls back to a typed local stub, so the whole interface stays navigable.
 
+`pnpm build` fetches the NCBI AMRFinderPlus catalogue (about 13 MB) and embeds it, so biosecurity screening works offline from the first launch. `pnpm amr:snapshot` fetches it on its own, and an offline build falls back to the five-record sample.
+
 Place a SPICE ONNX checkpoint on disk and point **Settings → Model** at it. The model ships separately from this repository. `src-tauri/Cargo.toml` pulls `spice_engine` from GitHub and keeps two mandatory `[patch.crates-io]` entries for the `ewald` and `bio_files` forks, because Cargo does not propagate patches declared by dependencies.
 
 ## Documentation

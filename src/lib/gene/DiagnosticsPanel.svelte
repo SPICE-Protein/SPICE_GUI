@@ -17,7 +17,7 @@
     onfix,
   } = $props<{
     findings: DiagnosticFinding[];
-    coverage: 'network' | 'cache' | 'sample' | 'none';
+    coverage: 'network' | 'cache' | 'bundled' | 'sample' | 'none';
     riskRecords: number;
     bioriskInstalled?: boolean;
     bioriskModels?: number;
@@ -39,6 +39,7 @@
   const originLabel: Record<string, () => string> = {
     network: () => m.riskOriginNetwork(),
     cache: () => m.riskOriginCache(),
+    bundled: () => m.riskOriginBundled(),
     sample: () => m.riskOriginBuiltin(),
     none: () => m.riskOriginBuiltin(),
   };

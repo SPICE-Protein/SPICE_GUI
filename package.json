@@ -18,8 +18,9 @@
     "tauri": "tauri",
     "i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --strategy localStorage cookie globalVariable baseLocale && node scripts/clean-inlang-gitignore.mjs",
     "predev": "node scripts/sync-logo.mjs && paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --strategy localStorage cookie globalVariable baseLocale && node scripts/clean-inlang-gitignore.mjs && node scripts/patch-android-landscape.mjs",
-    "prebuild": "node scripts/sync-logo.mjs && paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --strategy localStorage cookie globalVariable baseLocale && node scripts/clean-inlang-gitignore.mjs && node scripts/patch-android-landscape.mjs",
-    "sync:bioart": "node scripts/sync-bioart.mjs"
+    "prebuild": "node scripts/fetch-amr-snapshot.mjs && node scripts/sync-logo.mjs && paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --strategy localStorage cookie globalVariable baseLocale && node scripts/clean-inlang-gitignore.mjs && node scripts/patch-android-landscape.mjs",
+    "sync:bioart": "node scripts/sync-bioart.mjs",
+    "amr:snapshot": "node scripts/fetch-amr-snapshot.mjs"
   },
   "license": "Apache-2.0",
   "dependencies": {

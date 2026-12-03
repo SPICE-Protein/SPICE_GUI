@@ -27,7 +27,7 @@ export class RiskCatalogStore {
     return this.amr ? [this.amr] : [];
   }
 
-  get coverage(): 'network' | 'cache' | 'sample' | 'none' {
+  get coverage(): 'network' | 'cache' | 'bundled' | 'sample' | 'none' {
     return catalogCoverage(this.catalogs);
   }
 

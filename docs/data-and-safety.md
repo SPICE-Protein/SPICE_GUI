@@ -46,6 +46,8 @@ The following features make network requests, and each sends only what that feat
 | MCP servers | The configured server | The tool arguments the assistant sends. |
 | Built-in SPD MCP catalog | `d-mcp.spicebio.top` | The SPD API token (when configured) and the catalog query arguments the model sends. |
 
+Release builds ship an AMRFinderPlus snapshot that the build machine downloads once; the app makes no catalogue request until you press sync.
+
 UniProt import and RCSB lookups are ordinary read-only requests. Publish operations are the main case where your own sequence or record is sent to a third party.
 
 ## 3. SPD publishing

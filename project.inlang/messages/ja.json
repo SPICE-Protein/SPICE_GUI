@@ -4347,6 +4347,7 @@
   "riskOriginNetwork": "同期済み",
   "riskOriginCache": "キャッシュ",
   "riskOriginBuiltin": "同梱サンプル",
+  "riskOriginBundled": "ビルド時に同梱",
   "riskNeverSynced": "未同期",
   "riskLocalCopyUsed": "キャッシュしたコピーを使用しています。",
   "riskExportBlocked": "エクスポートをブロックしました",

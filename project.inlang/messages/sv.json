@@ -4347,6 +4347,7 @@
   "riskOriginNetwork": "synkroniserad",
   "riskOriginCache": "cache",
   "riskOriginBuiltin": "medföljande exempel",
+  "riskOriginBundled": "medföljer vid bygget",
   "riskNeverSynced": "aldrig synkroniserad",
   "riskLocalCopyUsed": "Den cachade kopian används.",
   "riskExportBlocked": "Export blockerad",

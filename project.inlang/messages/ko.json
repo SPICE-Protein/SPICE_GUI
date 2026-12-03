@@ -4347,6 +4347,7 @@
   "riskOriginNetwork": "동기화됨",
   "riskOriginCache": "캐시",
   "riskOriginBuiltin": "내장 샘플",
+  "riskOriginBundled": "빌드 시 포함",
   "riskNeverSynced": "동기화 안 됨",
   "riskLocalCopyUsed": "캐시된 사본을 사용 중입니다.",
   "riskExportBlocked": "내보내기 차단됨",

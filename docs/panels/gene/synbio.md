@@ -38,7 +38,7 @@ The standards checks are local. BioBrick scanning looks for four restriction sit
 | Circuit gate | INPUT for a promoter followed within 200 bp by a CDS; NOT for a `lac` promoter followed by a `tetR` CDS. |
 | Replicon and copy number | First feature whose type or name resembles an origin; pUC, ColE1/pMB1, pBR322, pSC101, and p15A have fixed profiles. |
 | Biosecurity level | LOW or HIGH_RISK from Commec profile matches. Each hit names the model, its category, and the matched span. A must-flag model is HIGH_RISK, and the level is N/A while the database is not installed. |
-| Catalogue screening | SAFE or MATCH DETECTED from exact AMRFinderPlus matches, reporting the catalogue gene, its class, and the matched motif. The catalogue includes virulence and stress-response entries alongside resistance genes; the class column says which one a hit is. The level is SAMPLE while the bundled five-signature sample is in use, and N/A when no catalogue is loaded. |
+| Catalogue screening | SAFE or MATCH DETECTED from exact AMRFinderPlus matches, reporting the catalogue gene, its class, and the matched motif. The catalogue includes virulence and stress-response entries alongside resistance genes; the class column says which one a hit is. The level is SAMPLE while the five-signature fallback is in use, and N/A when no catalogue is loaded. |
 | Registry query | SynBioHub public iGEM collection, up to 30 results. The type filter applies to a type inferred from the description. |
 | Imported part | The part sequence is appended to the end of the plasmid and a feature is added from the previous sequence length to the new end. |
 

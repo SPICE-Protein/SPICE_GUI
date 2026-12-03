@@ -64,12 +64,17 @@ export function amrCatalogFromEnvelope(
 }
 
 /**
- * Aggregate freshness. `sample` means the bundled sample is in use; `stale`
- * means the last refresh failed and the cached copy is being screened.
+ * Aggregate freshness. `sample` means the five-record builtin is screening,
+ * `bundled` the full snapshot shipped with the build, `cache` a copy written by
+ * an earlier sync (or the fallback after a failed one) and `network` a copy
+ * fetched in this session.
  */
-export function catalogCoverage(catalogs: RiskCatalog[]): 'network' | 'cache' | 'sample' | 'none' {
+export function catalogCoverage(
+  catalogs: RiskCatalog[],
+): 'network' | 'cache' | 'bundled' | 'sample' | 'none' {
   if (catalogs.length === 0) return 'none';
   if (catalogs.some((catalog) => catalog.origin === 'builtin')) return 'sample';
+  if (catalogs.some((catalog) => catalog.origin === 'bundled')) return 'bundled';
   if (catalogs.some((catalog) => catalog.origin === 'cache' || catalog.error)) return 'cache';
   return 'network';
 }

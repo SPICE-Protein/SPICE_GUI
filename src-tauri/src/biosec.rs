@@ -30,6 +30,7 @@ const COMMEC_PINNED_TAG: &str = "v1.1.0";
 const COMMEC_LICENCE: &str = "MIT (IBBIS)";
 const AMR_LICENCE: &str = "Public domain (US Government Work)";
 const COMMEC_MIN_QUERY: usize = 50;
+const USER_AGENT: &str = "SPICE GUI biosecurity database sync";
 
 /// Values published by the Commec screen; kept identical to
 /// `commec/config/constants.py` so a verdict here means what it means there.
@@ -175,7 +176,7 @@ fn commec_dir(app: &tauri::AppHandle) -> PathBuf {
 fn http_client(timeout: Duration) -> Result<reqwest::blocking::Client, String> {
     reqwest::blocking::Client::builder()
         .timeout(timeout)
-        .user_agent("Lexicase biosecurity database sync")
+        .user_agent(USER_AGENT)
         .build()
         .map_err(|e| e.to_string())
 }
@@ -187,7 +188,7 @@ fn download_client() -> Result<reqwest::blocking::Client, String> {
     reqwest::blocking::Client::builder()
         .connect_timeout(Duration::from_secs(30))
         .timeout(Duration::from_secs(4 * 3600))
-        .user_agent("Lexicase biosecurity database sync")
+        .user_agent(USER_AGENT)
         .build()
         .map_err(|e| e.to_string())
 }
@@ -196,11 +197,17 @@ fn fetch_text(url: &str, timeout: Duration) -> Result<String, String> {
     let response = http_client(timeout)?
         .get(url)
         .send()
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| format!("{url}: {e}"))?;
     if !response.status().is_success() {
         return Err(format!("HTTP {} for {url}", response.status()));
     }
-    response.text().map_err(|e| e.to_string())
+    // `text()` fails the whole download on a single non-UTF-8 byte (the NCBI
+    // catalogue carries Latin-1 accents), and its error says only "error
+    // decoding response body". Lossy decoding keeps the ASCII that matters.
+    let bytes = response
+        .bytes()
+        .map_err(|e| format!("{url}: {e}"))?;
+    Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
 
 // ---------------------------------------------------------------------------
@@ -422,6 +429,66 @@ fn read_amr_catalog(path: &Path) -> Option<RiskCatalog<AmrRecord>> {
     Some(catalog)
 }
 
+fn amr_catalog_from_text(
+    version: &str,
+    catalog_text: &str,
+    fasta: &str,
+    origin: &str,
+    endpoint: Option<String>,
+    fetched_at: u64,
+) -> Option<RiskCatalog<AmrRecord>> {
+    let genes = read_gene_catalog(catalog_text);
+    let records = build_amr_records(fasta, &genes);
+    if records.is_empty() {
+        return None;
+    }
+    Some(RiskCatalog {
+        source: "amrfinder".to_string(),
+        origin: origin.to_string(),
+        version: version.to_string(),
+        fetched_at,
+        licence: AMR_LICENCE.to_string(),
+        endpoint,
+        error: None,
+        records,
+    })
+}
+
+/// The snapshot fetched by `scripts/fetch-amr-snapshot.mjs` during the build.
+/// It travels as a frontend asset, so Tauri's embedded asset resolver reads it
+/// on desktop and Android alike; no file-system plugin or extraction step.
+fn bundled_amr(app: &tauri::AppHandle) -> Option<RiskCatalog<AmrRecord>> {
+    let asset = |name: &str| {
+        app.asset_resolver()
+            .get(format!("amr-snapshot/{name}"))
+            .map(|asset| String::from_utf8_lossy(asset.bytes()).into_owned())
+            .or_else(|| dev_snapshot(name))
+    };
+    let version = asset("version.txt")?.trim().to_string();
+    let catalog_text = asset("ReferenceGeneCatalog.txt")?;
+    let fasta = asset("AMR_CDS.fa")?;
+    let fetched_at = asset("built.txt")
+        .and_then(|value| value.trim().parse().ok())
+        .unwrap_or(0);
+    amr_catalog_from_text(&version, &catalog_text, &fasta, "bundled", None, fetched_at)
+}
+
+/// `tauri dev` serves the frontend from the dev server, so nothing is embedded
+/// and the resolver is empty. Read the folder the build script writes instead.
+#[cfg(debug_assertions)]
+fn dev_snapshot(name: &str) -> Option<String> {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()?
+        .join("static/amr-snapshot")
+        .join(name);
+    std::fs::read_to_string(path).ok()
+}
+
+#[cfg(not(debug_assertions))]
+fn dev_snapshot(_name: &str) -> Option<String> {
+    None
+}
+
 fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<(), String> {
     let text = serde_json::to_string(value).map_err(|e| e.to_string())?;
     std::fs::write(path, text).map_err(|e| e.to_string())
@@ -454,21 +521,15 @@ pub async fn biosec_sync_amr(
         if version.is_empty() {
             return Err("version.txt was empty".to_string());
         }
-        let genes = read_gene_catalog(&catalog_text);
-        let records = build_amr_records(&fasta, &genes);
-        if records.is_empty() {
-            return Err("AMR_CDS.fa contained no usable DNA signatures".to_string());
-        }
-        let catalog = RiskCatalog {
-            source: "amrfinder".to_string(),
-            origin: "network".to_string(),
-            version,
-            fetched_at: now_seconds(),
-            licence: AMR_LICENCE.to_string(),
-            endpoint: Some(endpoint_for_task),
-            error: None,
-            records,
-        };
+        let catalog = amr_catalog_from_text(
+            &version,
+            &catalog_text,
+            &fasta,
+            "network",
+            Some(endpoint_for_task),
+            now_seconds(),
+        )
+        .ok_or_else(|| "AMR_CDS.fa contained no usable DNA signatures".to_string())?;
         write_json(&cache_path_for_task, &catalog)?;
         Ok::<RiskCatalog<AmrRecord>, String>(catalog)
     })
@@ -481,6 +542,10 @@ pub async fn biosec_sync_amr(
             if let Some(mut cached) = read_amr_catalog(&cache_path) {
                 cached.error = Some(error);
                 return Ok(cached);
+            }
+            if let Some(mut bundled) = bundled_amr(&app) {
+                bundled.error = Some(error);
+                return Ok(bundled);
             }
             Ok(RiskCatalog {
                 source: "amrfinder".to_string(),
@@ -798,24 +863,48 @@ pub async fn biosec_install_commec(
 // Load and screen
 // ---------------------------------------------------------------------------
 
-#[tauri::command]
-pub fn biosec_load(app: tauri::AppHandle) -> BiosecEnvelope {
-    let amr_path = data_dir(&app).join("amrfinder_catalog.json");
-    let amr = read_amr_catalog(&amr_path).unwrap_or_else(|| RiskCatalog {
-        source: "amrfinder".to_string(),
-        origin: "builtin".to_string(),
-        version: "builtin".to_string(),
-        fetched_at: 0,
-        licence: "bundled-sample".to_string(),
-        endpoint: None,
-        error: Some("the AMR catalogue has not been synced".to_string()),
-        records: amr_builtin(),
-    });
+fn load_envelope(app: &tauri::AppHandle) -> BiosecEnvelope {
+    let amr_path = data_dir(app).join("amrfinder_catalog.json");
+    let amr = read_amr_catalog(&amr_path)
+        .or_else(|| bundled_amr(app))
+        .unwrap_or_else(|| RiskCatalog {
+            source: "amrfinder".to_string(),
+            origin: "builtin".to_string(),
+            version: "builtin".to_string(),
+            fetched_at: 0,
+            licence: "bundled-sample".to_string(),
+            endpoint: None,
+            error: Some("the AMR catalogue has not been synced".to_string()),
+            records: amr_builtin(),
+        });
     BiosecEnvelope {
         amr,
-        commec: read_commec_status(&app),
+        commec: read_commec_status(app),
     }
 }
+
+#[tauri::command]
+pub async fn biosec_load(app: tauri::AppHandle) -> BiosecEnvelope {
+    // Parsing the shipped 11 MB FASTA belongs off the UI thread.
+    let app_for_task = app.clone();
+    match tauri::async_runtime::spawn_blocking(move || load_envelope(&app_for_task)).await {
+        Ok(envelope) => envelope,
+        Err(error) => BiosecEnvelope {
+            amr: RiskCatalog {
+                source: "amrfinder".to_string(),
+                origin: "builtin".to_string(),
+                version: "builtin".to_string(),
+                fetched_at: 0,
+                licence: "bundled-sample".to_string(),
+                endpoint: None,
+                error: Some(error.to_string()),
+                records: amr_builtin(),
+            },
+            commec: read_commec_status(&app),
+        },
+    }
+}
+
 
 fn reverse_complement(sequence: &str) -> String {
     sequence

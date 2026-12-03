@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AmrFinderRow, BioriskHit, CommecStatus, RiskCatalogEnvelope } from '$lib/backend/types';
-import { amrCatalogFromEnvelope } from '$lib/biosec/catalog';
+import { amrCatalogFromEnvelope, catalogCoverage } from '$lib/biosec/catalog';
 import { bioriskHitsToFindings } from '$lib/biosec/biorisk';
 import { newRiskFindings, screenSequence } from '$lib/biosec/screen';
 import { assessPlanRisk } from '$lib/biosec/gate';
@@ -88,6 +88,21 @@ describe('risk catalog normalisation', () => {
     ]);
     expect(parsed.records[0].id).toBe('amrfinder:WP_000000001.1');
     expect(parsed.records[0].class).toBe('BETA-LACTAM');
+  });
+
+  it('names the shipped snapshot apart from a sample and a failed sync', () => {
+    const base = catalog([{ gene: 'blaTEM-1', pattern: 'ATCAGTCAACC' }]);
+    const withOrigin = (origin: RiskCatalog['origin'], error: string | null = null) => ({
+      ...base,
+      origin,
+      error,
+    });
+    expect(catalogCoverage([])).toBe('none');
+    expect(catalogCoverage([withOrigin('network')])).toBe('network');
+    expect(catalogCoverage([withOrigin('bundled')])).toBe('bundled');
+    expect(catalogCoverage([withOrigin('cache')])).toBe('cache');
+    expect(catalogCoverage([withOrigin('builtin')])).toBe('sample');
+    expect(catalogCoverage([withOrigin('network', 'offline')])).toBe('cache');
   });
 });
 

@@ -4347,6 +4347,7 @@
   "riskOriginNetwork": "gesynchroniseerd",
   "riskOriginCache": "cache",
   "riskOriginBuiltin": "meegeleverd voorbeeld",
+  "riskOriginBundled": "meegeleverd bij de build",
   "riskNeverSynced": "nooit gesynchroniseerd",
   "riskLocalCopyUsed": "De opgeslagen kopie wordt gebruikt.",
   "riskExportBlocked": "Export geblokkeerd",
