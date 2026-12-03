@@ -4424,5 +4424,14 @@
   "diagRiskVirulenceDetail": "{v1}..{v2}（{v3} 鎖）、確認を推奨",
   "diagPanelBioriskScanning": "スクリーニング中…",
   "diagRiskStressTitle": "ストレス応答遺伝子：{v1}",
-  "diagRiskStressDetail": "{v1}..{v2}（{v3} 鎖）、確認を推奨"
+  "diagRiskStressDetail": "{v1}..{v2}（{v3} 鎖）、確認を推奨",
+  "invLibraryLabel": "共有先",
+  "invLibraryLocal": "この端末のみ",
+  "invLibraryHint": "ライブラリを選ぶと、研究室の全員が SGDS 上でこの在庫を見られます。",
+  "invSyncNow": "同期",
+  "invReadOnly": "読み取り専用",
+  "invSyncOffline": "ドキュメントサーバーに接続していません。",
+  "invSyncFailedTitle": "在庫の同期に失敗しました",
+  "invSyncUploadedTitle": "在庫をアップロードしました",
+  "invSyncUploadedBody": "{count} 件を共有ライブラリに追加しました。"
 }

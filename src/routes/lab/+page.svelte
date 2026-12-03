@@ -7,13 +7,14 @@
   import {
     Boxes, ClipboardList, Plus, Trash2, Download, Upload, Search,
     Play, Check, X, ChevronRight, MapPin, Tag, FlaskConical, Dna,
-    Package, Pause, FileText, Copy, Save, Link2, Timer, ArrowLeft
+    Package, Pause, FileText, Copy, Save, Link2, Timer, ArrowLeft, RefreshCw, Share2
   } from 'lucide-svelte';
   import * as m from '$lib/paraglide/messages.js';
   import { backend } from '$lib/backend/api';
   import { pushToast } from '$lib/ui/toast.svelte.ts';
   import Toaster from '$lib/ui/Toaster.svelte';
   import { projectStore } from '$lib/project/store.svelte.ts';
+  import { initSgds, sgdsState } from '$lib/sgds/store.svelte';
   import {
     inventoryStore,
     INVENTORY_LOW_THRESHOLD,
@@ -102,6 +103,7 @@
     }),
   );
   const invStats = $derived(inventoryStats(inventoryStore.items));
+  const invReadOnly = $derived(inventoryStore.shared && inventoryStore.sharedRole === 'viewer');
   const currentProject = $derived(projectStore.current);
 
   function kindLabel(kind: InventoryKind): string {
@@ -133,12 +135,14 @@
   }
 
   function openNewItem() {
+    if (invReadOnly) return;
     invEditingId = null;
     invForm = emptyItemForm();
     invEditorOpen = true;
   }
 
   function openEditItem(item: InventoryItem) {
+    if (invReadOnly) return;
     invEditingId = item.id;
     invForm = {
       kind: item.kind,
@@ -167,6 +171,7 @@
   }
 
   function saveItem() {
+    if (invReadOnly) return;
     const name = invForm.name.trim();
     if (!name) {
       pushToast('error', m.invNameRequiredTitle(), m.invNameRequiredBody());
@@ -204,6 +209,7 @@
   }
 
   function removeItem(item: InventoryItem) {
+    if (invReadOnly) return;
     if (typeof confirm === 'function' && !confirm(m.invDeleteConfirm())) return;
     inventoryStore.removeItem(item.id);
     pushToast('info', m.invDeletedTitle(), item.name);
@@ -214,6 +220,10 @@
     const res = await backend.saveExport('inventory.spiceinv.json', text);
     if (res.data?.saved) pushToast('success', m.invExportedTitle(), 'inventory.spiceinv.json');
     else pushToast('error', m.invExportFailed(), res.error || '');
+  }
+
+  function changeInventorySource(event: Event) {
+    void inventoryStore.useLibrary((event.currentTarget as HTMLSelectElement).value);
   }
 
   async function importInventoryFile(file: File | undefined) {
@@ -566,6 +576,10 @@
       tab = 'protocols';
       protocolsTab = 'runs';
     }
+    // Restore the shared inventory once the saved server credentials answer.
+    void initSgds().then((ok) => {
+      if (ok && inventoryStore.sharedLibraryId) void inventoryStore.sync();
+    });
   });
 </script>
 
@@ -610,7 +624,7 @@
           {#each INVENTORY_STATUSES as status (status)}<option value={status}>{statusLabel(status)}</option>{/each}
         </select>
         <span class="tb-spacer"></span>
-        <button class="pix-btn ok" data-testid="inv-add" onclick={openNewItem}><Plus size={12} /> {m.invAdd()}</button>
+        <button class="pix-btn ok" data-testid="inv-add" onclick={openNewItem} disabled={invReadOnly}><Plus size={12} /> {m.invAdd()}</button>
         <button class="pix-btn" data-testid="primer-tools" onclick={openPrimerTools}>
           <Dna size={12} /> {m.primerToolsBtn()}
         </button>
@@ -618,6 +632,31 @@
         <button class="pix-btn" onclick={exportInventory}><Download size={12} /> {m.exportBtn()}</button>
         <input class="hidden-input" bind:this={invFileInput} type="file" accept=".json,.spiceinv" onchange={(e) => { void importInventoryFile(e.currentTarget.files?.[0]); e.currentTarget.value = ''; }} />
       </div>
+
+      {#if sgdsState.connected || inventoryStore.shared}
+        <div class="share-row pix-panel" data-testid="inv-share">
+          <Share2 size={12} />
+          <span class="pix-dim">{m.invLibraryLabel()}</span>
+          <select class="pix-select" data-testid="inv-library" value={inventoryStore.sharedLibraryId} onchange={changeInventorySource}>
+            <option value="">{m.invLibraryLocal()}</option>
+            {#each sgdsState.libraries as library (library.id)}
+              <option value={library.id}>{library.name}</option>
+            {/each}
+          </select>
+          {#if inventoryStore.shared}
+            <button class="pix-btn" data-testid="inv-sync" onclick={() => void inventoryStore.sync()} disabled={inventoryStore.syncing || !sgdsState.connected}>
+              <RefreshCw size={11} class={inventoryStore.syncing ? 'spin' : ''} /> {m.invSyncNow()}
+            </button>
+            {#if inventoryStore.syncError}
+              <span class="share-note error">{inventoryStore.syncError}</span>
+            {:else if invReadOnly}
+              <span class="share-note">{m.invReadOnly()}</span>
+            {/if}
+          {:else}
+            <span class="share-note">{m.invLibraryHint()}</span>
+          {/if}
+        </div>
+      {/if}
 
       <div class="inv-table pix-panel">
         <div class="inv-head pix-dim">
@@ -643,15 +682,15 @@
                 <span><span class="kind-chip kind-{item.kind}">{kindLabel(item.kind)}</span></span>
                 <span class="loc"><MapPin size={10} /> {locationLabel(item.location) || '—'}</span>
                 <span class="qty">
-                  <button class="mini-btn" onclick={(e) => { e.stopPropagation(); inventoryStore.adjustQuantity(item.id, -1); }}>−</button>
+                  <button class="mini-btn" disabled={invReadOnly} onclick={(e) => { e.stopPropagation(); inventoryStore.adjustQuantity(item.id, -1); }}>−</button>
                   <span class="pix-num">{item.quantity}</span>
-                  <button class="mini-btn" onclick={(e) => { e.stopPropagation(); inventoryStore.adjustQuantity(item.id, 1); }}>+</button>
+                  <button class="mini-btn" disabled={invReadOnly} onclick={(e) => { e.stopPropagation(); inventoryStore.adjustQuantity(item.id, 1); }}>+</button>
                   <span class="pix-dim">{item.quantityUnit}</span>
                 </span>
                 <span class="status status-{item.status}">{statusLabel(item.status)}</span>
                 <span class="qc qc-{item.qc}">{qcLabel(item.qc)}</span>
                 <span class="row-actions">
-                  <button class="mini-btn danger" title={m.delete()} onclick={(e) => { e.stopPropagation(); removeItem(item); }}><Trash2 size={11} /></button>
+                  <button class="mini-btn danger" title={m.delete()} disabled={invReadOnly} onclick={(e) => { e.stopPropagation(); removeItem(item); }}><Trash2 size={11} /></button>
                 </span>
               </div>
             {/each}
@@ -1059,6 +1098,12 @@
   .search-wrap { display: flex; align-items: center; gap: 5px; flex: 1 1 260px; min-width: 180px; border: 1px solid var(--pix-border); background: var(--pix-bg-3); padding: 0 6px; }
   .search-wrap input { border: 0; background: transparent; flex: 1; height: 24px; }
   .tool-row select { height: 24px; font-size: 10px; max-width: 140px; }
+  .share-row { display: flex; align-items: center; gap: 6px; padding: 5px 8px; font-size: 10px; flex-wrap: wrap; }
+  .share-row select { height: 24px; font-size: 10px; max-width: 200px; }
+  .share-note { color: var(--pix-fg-dim); font-size: 9px; }
+  .share-note.error { color: #ff8d85; }
+  :global(.spin) { animation: lab-spin 0.9s linear infinite; }
+  @keyframes lab-spin { to { transform: rotate(360deg); } }
   .tb-spacer { flex: 1; }
   .hidden-input { display: none; }
 

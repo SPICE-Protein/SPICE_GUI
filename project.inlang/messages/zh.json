@@ -4424,5 +4424,14 @@
   "diagRiskVirulenceDetail": "{v1}..{v2}（{v3} 链），建议复核",
   "diagPanelBioriskScanning": "筛查中…",
   "diagRiskStressTitle": "应激响应基因：{v1}",
-  "diagRiskStressDetail": "{v1}..{v2}（{v3} 链），建议复核"
+  "diagRiskStressDetail": "{v1}..{v2}（{v3} 链），建议复核",
+  "invLibraryLabel": "共享到",
+  "invLibraryLocal": "仅本机",
+  "invLibraryHint": "选一个资料库，实验室成员就能在 SGDS 网页上看到这份库存。",
+  "invSyncNow": "同步",
+  "invReadOnly": "只读",
+  "invSyncOffline": "未连接文档服务器。",
+  "invSyncFailedTitle": "库存同步失败",
+  "invSyncUploadedTitle": "库存已上传",
+  "invSyncUploadedBody": "已把 {count} 个条目放进共享资料库。"
 }

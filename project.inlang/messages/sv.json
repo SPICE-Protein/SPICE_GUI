@@ -4424,5 +4424,14 @@
   "diagRiskVirulenceDetail": "{v1}..{v2} ({v3}-sträng), granskning rekommenderas",
   "diagPanelBioriskScanning": "screening pågår…",
   "diagRiskStressTitle": "Stressresponsgen: {v1}",
-  "diagRiskStressDetail": "{v1}..{v2} på {v3}-strängen; granskning rekommenderas"
+  "diagRiskStressDetail": "{v1}..{v2} på {v3}-strängen; granskning rekommenderas",
+  "invLibraryLabel": "Dela med",
+  "invLibraryLocal": "Endast den här enheten",
+  "invLibraryHint": "Välj ett bibliotek så ser alla i labbet lagret på SGDS-webben.",
+  "invSyncNow": "Synkronisera",
+  "invReadOnly": "Skrivskyddad",
+  "invSyncOffline": "Dokumentservern är inte ansluten.",
+  "invSyncFailedTitle": "Lagrets synkronisering misslyckades",
+  "invSyncUploadedTitle": "Lagret uppladdat",
+  "invSyncUploadedBody": "{count} poster lades till i det delade biblioteket."
 }

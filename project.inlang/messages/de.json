@@ -4424,5 +4424,14 @@
   "diagRiskVirulenceDetail": "{v1}..{v2} ({v3}-Strang), Prüfung empfohlen",
   "diagPanelBioriskScanning": "Prüfung läuft…",
   "diagRiskStressTitle": "Stressreaktions-Gen: {v1}",
-  "diagRiskStressDetail": "{v1}..{v2} auf dem {v3}-Strang; Überprüfung empfohlen"
+  "diagRiskStressDetail": "{v1}..{v2} auf dem {v3}-Strang; Überprüfung empfohlen",
+  "invLibraryLabel": "Teilen mit",
+  "invLibraryLocal": "Nur dieses Gerät",
+  "invLibraryHint": "Wähle eine Bibliothek, damit alle im Labor diesen Bestand im SGDS-Web sehen.",
+  "invSyncNow": "Synchronisieren",
+  "invReadOnly": "Schreibgeschützt",
+  "invSyncOffline": "Der Dokumentenserver ist nicht verbunden.",
+  "invSyncFailedTitle": "Bestandsabgleich fehlgeschlagen",
+  "invSyncUploadedTitle": "Bestand hochgeladen",
+  "invSyncUploadedBody": "{count} Einträge zur geteilten Bibliothek hinzugefügt."
 }

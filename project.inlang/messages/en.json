@@ -4424,5 +4424,14 @@
   "diagRiskVirulenceDetail": "{v1}..{v2} on the {v3} strand; review recommended",
   "diagPanelBioriskScanning": "screening…",
   "diagRiskStressTitle": "Stress-response gene: {v1}",
-  "diagRiskStressDetail": "{v1}..{v2} on the {v3} strand; review recommended"
+  "diagRiskStressDetail": "{v1}..{v2} on the {v3} strand; review recommended",
+  "invLibraryLabel": "Share to",
+  "invLibraryLocal": "This device only",
+  "invLibraryHint": "Pick a library so everyone in the lab sees this inventory on the SGDS web.",
+  "invSyncNow": "Sync",
+  "invReadOnly": "Read-only",
+  "invSyncOffline": "The Document Server is not connected.",
+  "invSyncFailedTitle": "Inventory sync failed",
+  "invSyncUploadedTitle": "Inventory uploaded",
+  "invSyncUploadedBody": "Added {count} items to the shared library."
 }

@@ -34,7 +34,7 @@ The search box matches name, alias, tags, and location. The two selectors filter
 
 ### 1.3 Quantity changes
 
-The `+` and `−` buttons next to a row adjust the quantity by one. When quantity reaches zero, set the status to **Depleted** yourself; the app does not change status automatically.
+The `+` and `−` buttons next to a row adjust the quantity by one. Status follows stock: zero becomes **Depleted**, one or less becomes **Low**, anything higher returns to **Available**. Archived and quarantined items keep their status.
 
 ### 1.4 Lineage
 
@@ -52,7 +52,18 @@ Primers are ordinary inventory items with **Kind = Primer**; the list shows the 
 
 Primers created in older builds are imported automatically the first time the Lab page opens. The old data is converted to primer items tagged `lims-migrated`, and the original browser key is left in place as a recovery copy.
 
-### 1.6 Import and export
+### 1.6 Shared inventory
+
+The inventory lives on this device unless you link it to a Document Server library. The **Share to** selector below the search box lists the libraries your API token can reach.
+
+- On the first link, if that library has no inventory yet, the desktop items upload with their ids intact, so lineage and the `lims-migrated` tag survive. They show up under the server's **Inventory** tab straight away.
+- After that, opening Lab pulls the shared rows, and every add, edit, quantity change and delete is written through to the server. Other members see the same list in the browser interface and in their own SPICE GUI. A member with the **viewer** role gets a read-only list.
+- **Sync** re-reads the server. The local snapshot stays in localStorage as an offline cache; changes made while the server is unreachable stay local and are replaced by the server copy on the next successful sync.
+- **This device only** stops sharing and keeps the current list as a local copy.
+
+Writes are plain patches, so if two people edit the same item at the same moment, the later save wins.
+
+### 1.7 Import and export
 
 **Export** writes the whole inventory as JSON. **Import** accepts a JSON file produced by another SPICE GUI install and merges it by item ID: items with the same ID are replaced, new IDs are appended. Import never deletes items that are missing from the file.
 

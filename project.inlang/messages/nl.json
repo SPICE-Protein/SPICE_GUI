@@ -4424,5 +4424,14 @@
   "diagRiskVirulenceDetail": "{v1}..{v2} ({v3}-streng), controle aanbevolen",
   "diagPanelBioriskScanning": "bezig met screenen…",
   "diagRiskStressTitle": "Stressresponsgen: {v1}",
-  "diagRiskStressDetail": "{v1}..{v2} op de {v3}-streng; controle aanbevolen"
+  "diagRiskStressDetail": "{v1}..{v2} op de {v3}-streng; controle aanbevolen",
+  "invLibraryLabel": "Delen met",
+  "invLibraryLocal": "Alleen dit apparaat",
+  "invLibraryHint": "Kies een bibliotheek zodat iedereen in het lab deze voorraad op de SGDS-site ziet.",
+  "invSyncNow": "Synchroniseren",
+  "invReadOnly": "Alleen lezen",
+  "invSyncOffline": "De documentenserver is niet verbonden.",
+  "invSyncFailedTitle": "Voorraadsynchronisatie mislukt",
+  "invSyncUploadedTitle": "Voorraad geüpload",
+  "invSyncUploadedBody": "{count} items toegevoegd aan de gedeelde bibliotheek."
 }
