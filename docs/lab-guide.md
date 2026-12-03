@@ -1,6 +1,6 @@
 # SPICE GUI: Laboratory Guide Overview
 
-**Applies to:** SPICE GUI v0.8.0 (Windows, macOS, Linux; Android build available)
+**Applies to:** SPICE GUI v0.9.0 (Windows, macOS, Linux; Android build available)
 
 **Audience:** bench scientists, lab managers, and students who need to design constructs, record experiments, analyse gels and blots, and assemble figures.
 
