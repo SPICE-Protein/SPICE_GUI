@@ -52,6 +52,41 @@ function toolCall(name, args) {
 function completionFor(body) {
   const messages = Array.isArray(body.messages) ? body.messages : [];
   const last = messages[messages.length - 1];
+  const prompt = messages
+    .filter((message) => message?.role === 'user')
+    .map(messageText)
+    .join('\n');
+  const system = messages.find((message) => message?.role === 'system')?.content ?? '';
+  if (system.startsWith('[planner]')) {
+    if (prompt.includes('E2E-PLAN')) {
+      return {
+        content: JSON.stringify({
+          summary: 'Inspect the protein and the gene independently',
+          steps: [
+            { title: 'Protein', instruction: 'Read the protein length.' },
+            { title: 'Gene', instruction: 'Read the gene GC content.' },
+          ],
+        }),
+      };
+    }
+    return { content: '{"summary":"","steps":[]}' };
+  }
+  if (system.startsWith('[subagent]')) {
+    const assigned = messages
+      .filter((message) => message?.role === 'user')
+      .map(messageText)
+      .join('\n');
+    return {
+      content: assigned.includes('Assigned step: Protein')
+        ? 'E2E subagent: the protein has 4 residues.'
+        : 'E2E subagent: the gene GC is 50%.',
+    };
+  }
+  if (prompt.includes('E2E-PLAN') && messages.some(
+    (message) => message?.role === 'user' && messageText(message).includes('[subagent findings'),
+  )) {
+    return { content: 'E2E plan complete.' };
+  }
   if (last?.role === 'tool') {
     let ok = true;
     let summary = '';
@@ -62,17 +97,25 @@ function completionFor(body) {
     } catch {
       ok = false;
     }
+    // The session-grant spec asks for a second write without a second prompt.
+    const toolResults = messages.filter((message) => message?.role === 'tool').length;
+    if (prompt.includes('E2E-SESSION') && ok && toolResults < 2) {
+      return {
+        toolCalls: [toolCall('apply_dna_sequence', {
+          sequence: 'ATGCGTACGTAGCTAGCTAGCTAGCTAGCTAAGCATG'.repeat(150),
+          reason: 'E2E session grant',
+        })],
+      };
+    }
+    if (prompt.includes('E2E-SESSION') && toolResults >= 2) {
+      return { content: 'E2E session writes complete.' };
+    }
     return {
       content: `E2E tool finished: ${last.name} -> ${ok ? 'ok' : 'failed'}${summary ? ` (${summary})` : ''}`,
     };
   }
 
-  const prompt = messages
-    .filter((message) => message?.role === 'user')
-    .map(messageText)
-    .join('\n');
-
-  if (prompt.includes('E2E-APPROVE') || prompt.includes('E2E-REJECT')) {
+  if (prompt.includes('E2E-APPROVE') || prompt.includes('E2E-REJECT') || prompt.includes('E2E-SESSION')) {
     return {
       toolCalls: [toolCall('apply_dna_sequence', {
         // Longer than every demo feature, so an approved replace_sequence keeps

@@ -11,7 +11,9 @@
   <a href="https://github.com/SPICE-Protein/SPICE_GUI/actions/workflows/build.yml"><img src="https://github.com/SPICE-Protein/SPICE_GUI/actions/workflows/build.yml/badge.svg" alt="Build" /></a>
   <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-lightgrey?style=flat-square" alt="Platforms" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square" alt="License" /></a>
+  <a href="https://deepwiki.com/SPICE-Protein/SPICE_GUI"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki"></a>
 </p>
+
 
 ![Gene editor with a circular plasmid map and sequence view](docs/images/gene-editor.webp)
 
@@ -29,7 +31,7 @@ Fold inference runs through ONNX Runtime and MD verification through the [SPICE 
 | **Lab operations** | Strain, plasmid, primer, reagent and sample inventory, shared lab-wide when a Document Server is connected; protocol templates, runs and run sheets | [Lab](docs/lab-operations.md) |
 | **Document server** | Optional connection to an SGDS lab server: shared folders, leased editing, versions, threads, task boards and the lab inventory | [Document server](docs/document-server.md) |
 | **Bench tools** | Nine standalone editors for figures and analysis, each a project document with autosave and publication export | [Bench tools](docs/tools/README.md) |
-| **AI Co-Pilot** | Chat against any OpenAI-compatible endpoint, with workspace context and approval-gated tools | [Co-Pilot](docs/ai-copilot.md) |
+| **AI Co-Pilot** | Chat against any OpenAI-compatible endpoint, with workspace context, approval-gated tools, resumable agent runs, and read-only sub-agent planning | [Co-Pilot](docs/ai-copilot.md) |
 
 <p align="center">
   <img src="docs/images/protein-workbench.webp" width="49%" alt="Protein workstation" />
@@ -168,6 +170,7 @@ The Co-Pilot chats against any OpenAI-compatible endpoint, with the open sequenc
 ```bash
 pnpm check                    # svelte-kit sync + svelte-check (0 errors required)
 pnpm test                     # Vitest algorithm and interchange suite
+pnpm ai:eval                  # live-model agent eval (needs SPICE_AI_ENDPOINT + SPICE_AI_MODEL)
 pnpm build                    # static frontend build
 pnpm i18n                     # recompile Paraglide catalogs after editing messages
 cd src-tauri && cargo check   # Rust backend

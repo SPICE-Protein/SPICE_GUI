@@ -127,6 +127,12 @@ describe('Gene Editor', () => {
 
     await clickMenuAction('gene-menu-analysis', 'Diagnostics');
     const panel = await expectTestId('gene-diagnostics-panel');
+    // The catalogue is parsed off the UI thread; wait for the coverage line
+    // instead of racing a 10 MB FASTA load in a debug build.
+    await panel.waitUntil(
+      async () => (await panel.getText()).includes('Risk catalogs:'),
+      { timeout: 30000, timeoutMsg: 'diagnostics never reported the catalogue coverage' },
+    );
     const text = await panel.getText();
     // The coverage line names the catalogue copy in use and the biorisk state.
     expect(text).toContain('Risk catalogs:');

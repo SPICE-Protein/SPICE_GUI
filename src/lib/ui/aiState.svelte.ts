@@ -8,7 +8,15 @@ import { calculateSantaLuciaTm } from '$lib/genome/tm';
 import { getReverseComplementSequenceString } from '$lib/genome/sequence';
 import { addMemory, loadMemory, removeMemory, type MemoryEntry } from '$lib/ai/memory';
 import { appendAudit, clearAudit, loadAudit, type AuditEntry, type AuditKind } from '$lib/ai/audit';
+import { clearCheckpoint } from '$lib/ai/checkpoint';
 import type { GenePlanApplication } from '$lib/gene/workspaceIntents';
+
+export type ChatPlanStatus = 'pending' | 'running' | 'done' | 'failed';
+
+export interface ChatPlan {
+  summary: string;
+  steps: { id: string; title: string; status: ChatPlanStatus }[];
+}
 
 export interface ChatMessage {
   id: number;
@@ -18,6 +26,8 @@ export interface ChatMessage {
   /** True when the message is a local error/status note rather than model
    *  output. Error notes are not replayed as conversation history. */
   error?: boolean;
+  /** Planner decomposition shown above the reply. */
+  plan?: ChatPlan;
   parsedMutations?: { pos: number; from: string; to: string; score?: number }[];
   parsedSequence?: string;
   parsedSop?: string;
@@ -32,6 +42,10 @@ export interface AiConfig {
   apiKey: string;
   temperature: number;
   maxTokens: number;
+  /** Model calls allowed per agent segment; a continuation adds another. */
+  agentSteps: number;
+  /** Decompose multi-step requests and run read-only steps as sub-agents. */
+  agentPlanning: boolean;
 }
 
 class AiStateStore {
@@ -116,6 +130,8 @@ class AiStateStore {
     apiKey: '',
     temperature: 0.7,
     maxTokens: 2048,
+    agentSteps: 12,
+    agentPlanning: true,
     systemPrompt: `You are the SPICE AI Co-Pilot, a state-of-the-art computational biophysics and synthetic biology assistant.
 SPICE (Sequence-Protein Interaction under Conditional Environments) uses physics (all-atom Molecular Dynamics) as an online teacher to design and evaluate protein stability under non-native conditions (pH, temperature, ionic strength).
 
@@ -217,6 +233,12 @@ ATGCGTACGT...
           if (typeof parsed.apiKey === 'string') this.config.apiKey = parsed.apiKey;
           if (typeof parsed.temperature === 'number') this.config.temperature = parsed.temperature;
           if (typeof parsed.maxTokens === 'number') this.config.maxTokens = parsed.maxTokens;
+          if (typeof parsed.agentSteps === 'number') {
+            this.config.agentSteps = Math.max(1, Math.min(50, Math.round(parsed.agentSteps)));
+          }
+          if (typeof parsed.agentPlanning === 'boolean') {
+            this.config.agentPlanning = parsed.agentPlanning;
+          }
         } catch (e) {}
       }
 
@@ -276,6 +298,23 @@ ATGCGTACGT...
                 parsedSequence: typeof msg.parsedSequence === 'string' ? msg.parsedSequence : undefined,
                 parsedSop: typeof msg.parsedSop === 'string' ? msg.parsedSop : undefined,
                 toolNotes: Array.isArray(msg.toolNotes) ? msg.toolNotes.filter((note: unknown) => typeof note === 'string') : undefined,
+                plan: msg.plan
+                  && typeof msg.plan === 'object'
+                  && typeof msg.plan.summary === 'string'
+                  && Array.isArray(msg.plan.steps)
+                  ? {
+                      summary: msg.plan.summary,
+                      steps: (msg.plan.steps as { id?: unknown; title?: unknown; status?: unknown }[])
+                        .filter((step) => typeof step?.title === 'string')
+                        .map((step, index) => ({
+                          id: typeof step.id === 'string' ? step.id : `s${index + 1}`,
+                          title: String(step.title),
+                          status: ['pending', 'running', 'done', 'failed'].includes(String(step.status))
+                            ? step.status as ChatPlanStatus
+                            : 'done' as const,
+                        })),
+                    }
+                  : undefined,
               }));
             if (restored.length) this.messages = restored;
           }
@@ -307,6 +346,7 @@ ATGCGTACGT...
     tool: string;
     permission: 'read' | 'write';
     approved?: boolean;
+    scope?: 'once' | 'session';
     ok: boolean;
     summary: string;
     args?: unknown;
@@ -323,6 +363,9 @@ ATGCGTACGT...
   }
 
   clearHistory() {
+    // A checkpoint references the same conversation; keeping it would let the
+    // next session resume a transcript the user asked to delete.
+    clearCheckpoint();
     this.messages = [
       {
         id: 1,

@@ -13,6 +13,8 @@ export interface AuditEntry {
   tool: string;
   permission: 'read' | 'write';
   approved?: boolean;
+  /** Approval breadth: a one-shot answer or a grant for this session. */
+  scope?: 'once' | 'session';
   ok: boolean;
   summary: string;
   args?: unknown;

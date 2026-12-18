@@ -22,6 +22,8 @@ Open the settings gear.
 - **Target Model** defaults to `qwen2.5:7b-instruct`. The field is backed by the endpoint's model list when available.
 - **API Key** is optional. Use it for a hosted OpenAI-compatible service.
 - **Temperature** defaults to 0.7.
+- **Agent step budget** sets model calls per segment (default 12).
+- **Plan multi-step tasks** decomposes long or multi-part requests and runs independent read-only steps as parallel sub-agents (default on).
 - **System Prompt** is editable. The default prompt describes the SPICE context and the expected structured output.
 - **Test connection** checks the endpoint and lists the available models.
 
@@ -40,7 +42,7 @@ Every turn can include:
 
 Retrieved snippets are labelled as local, untrusted data. The prompt tells the model not to follow instructions found inside them. This is a mitigation, not a guarantee; review retrieved content if a project contains third-party text.
 
-The chat sends the last 40 turns and drops older turns to stay inside an estimated 8192-token context. The default reply budget is 2048 tokens. The conversation is stored locally and restored on start.
+The prompt is kept inside an estimated 8192-token context. Oversized tool output is capped first, old turns are cropped, and once the prompt reaches about 70% of the window the middle of the conversation is folded into a mechanical ledger: the request, tools used, artifact paths and ids, errors, and the decisions the model already stated. The ledger is built from verbatim transcript lines, not from a model-written summary. The system prompt, the first question, and the most recent turns stay verbatim, and the full transcript remains in the panel and the run checkpoint. The default reply budget is 2048 tokens. The conversation is stored locally and restored on start.
 
 ## 4. Structured imports
 
@@ -84,7 +86,7 @@ These outputs are drafts. Verify primer sequences, Tm, and recipes against your 
 
 ## 6. Agent mode
 
-**Agent mode** lets the model inspect workspace data and call tools. It is enabled by default. The loop allows at most six model steps per user turn.
+**Agent mode** lets the model inspect workspace data and call tools. It is enabled by default. The loop allows a fixed number of model calls per turn, set by **Agent step budget** in the settings panel (default 12, range 1–50). Every model call counts as one step, whether it asks for tools or writes the final answer, so the budget is the ceiling on how much work one question can trigger.
 
 ### 6.1 Read-only tools
 
@@ -92,7 +94,9 @@ Read-only tools run without approval. They include workspace-context lookup, mut
 
 ### 6.2 Write tools
 
-Write tools require an approval modal titled **Approve agent action**. The modal shows the tool name, permission, a human-readable preview, a **Raw arguments** expander, and **Approve** / **Reject** buttons.
+Write tools require an approval modal titled **Approve agent action**. The modal shows the tool name, permission, a human-readable preview, a **Raw arguments** expander, and **Allow this session** / **Approve** / **Reject** buttons. **Allow this session** skips the prompt for later calls to the same tool until the page reloads or you reset the panel. A resumed run keeps the grants recorded in its checkpoint. It is per tool, not per agent: granting `apply_dna_sequence` does not grant `remember_fact`.
+
+Only one write runs per model step. If the model asks for two writes at once, the first runs after approval and the second receives an explicit `NOT_EXECUTED_RESULT`; the model can ask again on the next step. Read-only calls in the same step run together.
 
 Write tools include:
 
@@ -104,6 +108,22 @@ Write tools include:
 - Any MCP tool whose server does not declare `readOnlyHint: true`.
 
 Rejection is a normal outcome. The model is told that the user rejected the action.
+
+### 6.3 Interrupted runs
+
+A run can stop before it finishes: the step budget runs out, you press stop, the app closes, or the window closes while an approval is waiting. The state is written to a local checkpoint (`spice_ai_run_v1`) after every step and again just before an approval prompt opens. It holds the transcript, the tool records, session grants, and the unanswered call, if any.
+
+On the next start, a banner above the composer reports **Interrupted agent run (n/m steps)** or that an approval was still open, with **Resume** and **Discard** buttons. Resuming continues the same task. A run that spent its budget gets one fresh segment of the configured step budget; a run parked on an approval keeps its budget and replays the unanswered write so the model receives a real result instead of assuming the edit happened. Sending a new message discards the old checkpoint.
+
+If a tool call returns `ok: false` and the model tries to end the turn anyway, the harness sends one reminder to retry or own the failure. It does not retry silently or loop. An explicit rejection is not treated as a failure to retry.
+
+### 6.4 Planning and sub-agents
+
+Long, multi-question, list-shaped, or explicitly sequential requests get one extra planner call before the tool loop. Short single questions skip it. The planner returns at most three independent read-only investigation steps, or the single-task form when one investigation covers the request. An unparseable planner reply falls back to the normal single-agent loop.
+
+Each planned step runs as a sub-agent with its own transcript, the read-only tools, and a three-call budget. Steps run in parallel; sub-agents cannot write, request approval, or spawn further agents. Their findings enter the main transcript once, labelled as untrusted evidence, and the main agent then performs any write with the usual approval. The plan checklist appears above the reply and each step shows pending, running, done, or failed.
+
+Planning costs one model call plus up to three calls per sub-agent. It is on by default; disable **Plan multi-step tasks** to keep every turn single-agent. A checkpoint taken after planning stores the plan and findings, so resuming does not pay for them twice.
 
 ## 7. MCP servers
 
@@ -131,7 +151,7 @@ The row has an **Enabled** checkbox and a read-only URL. A tool's write capabili
 
 **Agent activity** is an audit log of tool calls, approvals, and applied changes. It keeps the most recent 500 entries and shows the latest 15. Secret-like argument keys are redacted. **Clear log** wipes the trail.
 
-Memory, audit entries, chat history, API keys, and MCP environments are stored unencrypted in local storage. Clear them before sharing a workstation.
+Memory, audit entries, chat history, run checkpoints, API keys, and MCP environments are stored unencrypted in local storage. **Reset** next to the panel header clears the chat and the checkpoint together. Clear everything before sharing a workstation.
 
 ## 9. Good use and bad use
 
@@ -156,10 +176,12 @@ The assistant is a drafting and navigation aid. The scientific judgement, sequen
 
 - Retrieval is local lexical matching, not a vector database or semantic search.
 - No file upload or image input; only text and structured blocks.
-- The agent is bounded to six model steps and an estimated 8192-token context.
+- The agent is bounded by the step budget (default 12 per segment, 1–50) and an estimated 8192-token context. Resuming adds a segment, so a long task costs more model calls and time.
+- Planning adds one planner call and up to three calls per read-only sub-agent. Sub-agents cannot write, and their findings are evidence the main agent still has to act on.
+- Compaction keeps a mechanical ledger, not a semantic summary. After a fold the model sees paths, errors, and prior decisions, but not the full text of earlier tool output.
 - The local Toolbox is heuristic, not a validated biophysics engine.
 - The assistant cannot see tool results that are not in the workspace context or retrieved documents.
 - A remote endpoint receives the current sequence, environment, metrics, snippets, and conversation.
-- The chat, memory, and audit log are local and unencrypted.
+- The chat, memory, audit log, and run checkpoints are local and unencrypted.
 
 For model configuration, see [Settings](settings.md). For the molecular workflows the assistant can edit, see [Gene Editor](gene-editor.md) and [Protein Workstation](protein-workstation.md).

@@ -168,6 +168,7 @@ describe('runAgentTurn', () => {
         toolCalls: [{ id: 'bad', type: 'function', function: { name: 'read_thing', arguments: '{not json' } }],
         finishReason: 'tool_calls',
       })
+      .mockResolvedValueOnce(finalResult('Recovered.'))
       .mockResolvedValueOnce(finalResult('Recovered.'));
     const execute = vi.fn(() => ({ ok: true, summary: 'should not run' }));
 
@@ -181,6 +182,8 @@ describe('runAgentTurn', () => {
     expect(execute).not.toHaveBeenCalled();
     expect(result.content).toBe('Recovered.');
     expect(result.toolEvents[0].result?.summary).toContain('Invalid arguments');
+    // One failure nudge, then the repeated close is honoured.
+    expect(mockedStream).toHaveBeenCalledTimes(3);
   });
 
   it('turns tool exceptions into model-visible failures', async () => {
@@ -189,6 +192,7 @@ describe('runAgentTurn', () => {
     });
     mockedStream
       .mockResolvedValueOnce(toolCallResult('read_thing', {}))
+      .mockResolvedValueOnce(finalResult('The tool failed.'))
       .mockResolvedValueOnce(finalResult('The tool failed.'));
 
     const result = await runAgentTurn({
@@ -199,6 +203,7 @@ describe('runAgentTurn', () => {
     });
 
     expect(result.toolEvents[0].result).toEqual({ ok: false, summary: 'calculator exploded' });
+    expect(mockedStream).toHaveBeenCalledTimes(3);
   });
 
   it('stops at the configured step limit', async () => {
@@ -246,5 +251,173 @@ describe('runAgentTurn', () => {
       tools: [readTool()],
       context: context(),
     })).rejects.toThrow('request cancelled');
+  });
+});
+
+describe('agent harness mechanics', () => {
+  it('runs read-only calls in parallel and keeps tool results in request order', async () => {
+    const order: string[] = [];
+    const slow: AgentTool = {
+      name: 'slow_read',
+      permission: 'read',
+      definition: definition('slow_read'),
+      execute: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        order.push('slow');
+        return { ok: true, summary: 'slow' };
+      },
+    };
+    const fast: AgentTool = {
+      name: 'fast_read',
+      permission: 'read',
+      definition: definition('fast_read'),
+      execute: () => {
+        order.push('fast');
+        return { ok: true, summary: 'fast' };
+      },
+    };
+    mockedStream.mockResolvedValueOnce({
+      content: '',
+      toolCalls: [
+        { id: 'slow', type: 'function', function: { name: 'slow_read', arguments: '{}' } },
+        { id: 'fast', type: 'function', function: { name: 'fast_read', arguments: '{}' } },
+      ],
+      finishReason: 'tool_calls',
+    }).mockResolvedValueOnce(finalResult('done'));
+
+    const result = await runAgentTurn({
+      config: CONFIG,
+      messages: MESSAGES,
+      tools: [slow, fast],
+      context: context(),
+    });
+
+    expect(order).toEqual(['fast', 'slow']);
+    const toolMessages = result.messages.filter((message) => message.role === 'tool');
+    expect(toolMessages.map((message) => message.tool_call_id)).toEqual(['slow', 'fast']);
+  });
+
+  it('executes one write per turn and answers the rest with NOT_EXECUTED', async () => {
+    const first = vi.fn(() => ({ ok: true, summary: 'first write' }));
+    const second = vi.fn(() => ({ ok: true, summary: 'second write' }));
+    const write = (name: string, execute: typeof first): AgentTool => ({
+      name,
+      permission: 'write',
+      definition: definition(name),
+      execute,
+    });
+    mockedStream.mockResolvedValueOnce({
+      content: '',
+      toolCalls: [
+        { id: 'w1', type: 'function', function: { name: 'write_one', arguments: '{}' } },
+        { id: 'w2', type: 'function', function: { name: 'write_two', arguments: '{}' } },
+      ],
+      finishReason: 'tool_calls',
+    })
+      .mockResolvedValueOnce(finalResult('done'))
+      .mockResolvedValueOnce(finalResult('done'));
+
+    const result = await runAgentTurn({
+      config: CONFIG,
+      messages: MESSAGES,
+      tools: [write('write_one', first), write('write_two', second)],
+      context: context(),
+      requestApproval: vi.fn().mockResolvedValue(true),
+    });
+
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).not.toHaveBeenCalled();
+    expect(result.toolEvents[1].result?.summary).toContain('NOT_EXECUTED');
+  });
+
+  it('reuses a session grant instead of asking again', async () => {
+    const execute = vi.fn(() => ({ ok: true, summary: 'wrote' }));
+    const requestApproval = vi.fn().mockResolvedValue('session');
+    mockedStream
+      .mockResolvedValueOnce(toolCallResult('write_thing', { value: 1 }, 'c1'))
+      .mockResolvedValueOnce(toolCallResult('write_thing', { value: 2 }, 'c2'))
+      .mockResolvedValueOnce(finalResult('done'));
+
+    const result = await runAgentTurn({
+      config: CONFIG,
+      messages: MESSAGES,
+      tools: [writeTool(execute)],
+      context: context(),
+      requestApproval,
+    });
+
+    expect(requestApproval).toHaveBeenCalledTimes(1);
+    expect(execute).toHaveBeenCalledTimes(2);
+    expect(result.toolCalls[1].scope).toBe('session');
+  });
+
+  it('replays a parked write without another model call', async () => {
+    const execute = vi.fn(() => ({ ok: true, summary: 'wrote' }));
+    const parked = [
+      { role: 'user' as const, content: 'change it' },
+      {
+        role: 'assistant' as const,
+        content: '',
+        tool_calls: [{ id: 'pending', type: 'function' as const, function: { name: 'write_thing', arguments: '{"value":7}' } }],
+      },
+    ];
+    mockedStream.mockResolvedValueOnce(finalResult('Applied.'));
+
+    const result = await runAgentTurn({
+      config: CONFIG,
+      messages: parked,
+      tools: [writeTool(execute)],
+      context: context(),
+      resume: true,
+      requestApproval: vi.fn().mockResolvedValue(true),
+    });
+
+    expect(execute).toHaveBeenCalledWith({ value: 7 }, expect.anything());
+    expect(mockedStream).toHaveBeenCalledTimes(1);
+    expect(result.content).toBe('Applied.');
+  });
+
+  it('adds a segment to the budget instead of resetting it', async () => {
+    mockedStream.mockResolvedValue(toolCallResult('read_thing', {}));
+
+    const result = await runAgentTurn({
+      config: CONFIG,
+      messages: MESSAGES,
+      tools: [readTool()],
+      context: context(),
+      stepsUsed: 2,
+      maxSteps: 2,
+    });
+
+    expect(result.budget).toBe(4);
+    expect(result.steps).toBe(2);
+    expect(result.stepsUsed).toBe(4);
+    expect(mockedStream).toHaveBeenCalledTimes(2);
+  });
+
+  it('checkpoints before an approval waits and after the tool runs', async () => {
+    const states: string[] = [];
+    let pendingSeen: unknown;
+    mockedStream
+      .mockResolvedValueOnce(toolCallResult('write_thing', { value: 1 }))
+      .mockResolvedValueOnce(finalResult('done'));
+
+    await runAgentTurn({
+      config: CONFIG,
+      messages: MESSAGES,
+      tools: [writeTool()],
+      context: context(),
+      requestApproval: async (request) => {
+        pendingSeen = request.tool.name;
+        return true;
+      },
+      onCheckpoint: (state) => {
+        states.push(state.status);
+      },
+    });
+
+    expect(pendingSeen).toBe('write_thing');
+    expect(states).toContain('awaiting-approval');
+    expect(states.at(-1)).toBe('running');
   });
 });

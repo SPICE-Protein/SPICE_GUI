@@ -1,12 +1,27 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
-  import { aiState } from './aiState.svelte.ts';
+  import { aiState, type ChatMessage, type ChatPlan, type ChatPlanStatus } from './aiState.svelte.ts';
   import { pushToast } from './toast.svelte.ts';
   import { streamChat, testConnection, AiRequestError, type AiChatMessage } from '$lib/ai/client';
   import { buildChatPayload } from '$lib/ai/context';
   import { parseMutationBlocks, parseDnaBlocks, validateMutations, validateDnaSequence } from '$lib/ai/parse';
-  import { runAgentTurn, type AgentApprovalRequest, type AgentToolEvent } from '$lib/ai/agent';
+  import {
+    runAgentTurn,
+    type AgentApprovalDecision,
+    type AgentApprovalRequest,
+    type AgentCheckpointState,
+    type AgentToolEvent,
+    type AgentToolRecord,
+  } from '$lib/ai/agent';
+  import {
+    clearCheckpoint,
+    loadCheckpoint,
+    newCheckpoint,
+    saveCheckpoint,
+    type AgentRunCheckpoint,
+  } from '$lib/ai/checkpoint';
   import { buildAgentTools, type AgentWorkspaceContext } from '$lib/ai/tools';
+  import type { AgentPlan, SubagentResult } from '$lib/ai/planner';
   import { formatRetrievalContext, retrieve, type SearchDocument } from '$lib/ai/retrieval';
   import { AGENT_SYSTEM_RULES } from '$lib/ai/prompt';
   import {
@@ -47,7 +62,11 @@
   let showMcp = $state(false);
   let showAudit = $state(false);
   let approvalData = $state<{ toolName: string; permission: string; preview: string; args: string } | null>(null);
-  let approvalResolver: ((approved: boolean) => void) | null = null;
+  let approvalResolver: ((decision: AgentApprovalDecision) => void) | null = null;
+  // Grants made from the approval dialog live only for this app session.
+  const sessionGrants = new Set<string>();
+  let savedRun = $state<AgentRunCheckpoint | null>(null);
+  let liveRun = $state<{ id: string; startedAt: string } | null>(null);
   let agentStatus = $state('');
   let stepPrefix = '';
   let newMemory = $state('');
@@ -96,7 +115,9 @@
         systemPrompt: aiState.config.systemPrompt,
         apiKey: aiState.config.apiKey,
         temperature: aiState.config.temperature,
-        maxTokens: aiState.config.maxTokens
+        maxTokens: aiState.config.maxTokens,
+        agentSteps: aiState.config.agentSteps,
+        agentPlanning: aiState.config.agentPlanning
       }));
     }
   });
@@ -615,7 +636,7 @@
     };
   }
 
-  function requestApproval(request: AgentApprovalRequest): Promise<boolean> {
+  function requestApproval(request: AgentApprovalRequest): Promise<AgentApprovalDecision> {
     if (approvalResolver) approvalResolver(false);
     approvalData = {
       toolName: request.tool.name ?? request.tool.definition.function.name,
@@ -628,11 +649,11 @@
     });
   }
 
-  function resolveApproval(approved: boolean) {
+  function resolveApproval(decision: AgentApprovalDecision) {
     const resolver = approvalResolver;
     approvalResolver = null;
     approvalData = null;
-    resolver?.(approved);
+    resolver?.(decision);
   }
 
   function cancelGeneration() {
@@ -681,6 +702,257 @@
     }
 
     return contextStr;
+  }
+
+
+  function planView(plan: AgentPlan, results: SubagentResult[] = []): ChatPlan {
+    return {
+      summary: plan.summary,
+      steps: plan.steps.map((step) => {
+        const result = results.find((entry) => entry.stepId === step.id);
+        return {
+          id: step.id,
+          title: step.title,
+          status: result ? (result.ok ? 'done' as const : 'failed' as const) : 'pending' as const,
+        };
+      }),
+    };
+  }
+
+  function setPlanStep(msg: ChatMessage, id: string, status: ChatPlanStatus) {
+    if (!msg.plan) return;
+    msg.plan.steps = msg.plan.steps.map((step) => (
+      step.id === id ? { ...step, status } : step
+    ));
+  }
+
+  function planStatusLabel(status: ChatPlanStatus): string {
+    if (status === 'running') return m.aiPlanStepRunning();
+    if (status === 'done') return m.aiPlanStepDone();
+    if (status === 'failed') return m.aiPlanStepFailed();
+    return m.aiPlanStepPending();
+  }
+
+  /** Run one agent segment and persist its checkpoint as it moves. */
+  async function runAgentSegment(params: {
+    messages: AiChatMessage[];
+    stepsUsed: number;
+    budget: number;
+    resume: boolean;
+    assistantMsg: ChatMessage;
+    initialRecords?: AgentToolRecord[];
+    granted?: string[];
+    plan?: AgentPlan | null;
+    subagents?: SubagentResult[];
+  }) {
+    const { assistantMsg } = params;
+    await ensureMcpTools();
+    const workspace = buildWorkspaceContext();
+    const activeMcpTools = mcpTools.filter((tool) => workspace.mcpServers.some(
+      (server) => server.id === tool.serverId && server.enabled,
+    ));
+    const tools = buildAgentTools(workspace, activeMcpTools);
+    const config = {
+      endpoint: aiState.config.endpoint,
+      model: aiState.config.model,
+      apiKey: aiState.config.apiKey,
+      temperature: aiState.config.temperature,
+      maxTokens: aiState.config.maxTokens,
+    };
+    let tokenCount = 0;
+    // A holder keeps the latest checkpoint readable after the closure writes
+    // it; a plain `let` is narrowed to null at every call site that follows.
+    const runState: { last: AgentCheckpointState | null } = { last: null };
+    const grants = [...new Set([...sessionGrants, ...(params.granted ?? [])])];
+    stepPrefix = '';
+    assistantMsg.toolNotes = [];
+
+    // The checkpoint is written on every step and again before an approval
+    // waits, so a closed window never loses an in-flight write.
+    const persist = (state: AgentCheckpointState) => {
+      runState.last = state;
+      if (!liveRun) return;
+      const checkpoint: AgentRunCheckpoint = {
+        version: 1,
+        id: liveRun.id,
+        startedAt: liveRun.startedAt,
+        updatedAt: new Date().toISOString(),
+        status: state.status,
+        stepsUsed: state.stepsUsed,
+        budget: state.budget,
+        messages: state.messages,
+        records: state.records,
+        granted: [...new Set([...sessionGrants, ...(params.granted ?? [])])],
+        pending: state.pending,
+        plan: state.plan ?? null,
+        subagents: state.subagents ?? [],
+      };
+      saveCheckpoint(checkpoint);
+      savedRun = checkpoint;
+    };
+
+    try {
+      const result = await runAgentTurn({
+        config,
+        messages: params.messages,
+        tools,
+        context: workspace,
+        budget: params.budget,
+        stepsUsed: params.stepsUsed,
+        initialRecords: params.initialRecords,
+        grantedTools: grants,
+        resume: params.resume,
+        planning: aiState.config.agentPlanning,
+        plan: params.plan ?? null,
+        subagentResults: params.subagents ?? [],
+        contextTokens: 8192,
+        reserveTokens: aiState.config.maxTokens,
+        signal: generationController?.signal,
+        onPlanStart: () => {
+          assistantMsg.plan = { summary: '', steps: [] };
+          agentStatus = m.aiPlanning();
+        },
+        onPlan: (plan) => {
+          assistantMsg.plan = planView(plan);
+          agentStatus = '';
+        },
+        onSubagentStart: (step) => {
+          setPlanStep(assistantMsg, step.id, 'running');
+          agentStatus = `${m.aiSubagent()} · ${step.title}`;
+        },
+        onSubagentEnd: (result) => {
+          setPlanStep(assistantMsg, result.stepId, result.ok ? 'done' : 'failed');
+          agentStatus = '';
+        },
+        onStepStart: (step) => {
+          const current = assistantMsg.text;
+          stepPrefix = step > 0 && current && current !== m.copilotThinking()
+            ? `${current}\n\n`
+            : '';
+        },
+        onToken: (_delta, full) => {
+          assistantMsg.text = `${stepPrefix}${full}`;
+          tokenCount += 1;
+          if (tokenCount % 12 === 0) scrollToBottom();
+        },
+        onToolStart: (event) => {
+          assistantMsg.toolNotes = [...(assistantMsg.toolNotes ?? []), toolNote(event)];
+          agentStatus = toolNote(event);
+        },
+        onToolEnd: (event) => {
+          const notes = [...(assistantMsg.toolNotes ?? [])];
+          if (notes.length) notes[notes.length - 1] = toolNote(event, true);
+          assistantMsg.toolNotes = notes;
+          agentStatus = '';
+        },
+        requestApproval,
+        onGrant: (name) => sessionGrants.add(name),
+        onCheckpoint: persist,
+        audit: (record) => aiState.recordAudit(record),
+      });
+
+      if (result.stoppedReason === 'max-steps') {
+        persist({
+          messages: result.messages,
+          stepsUsed: result.stepsUsed,
+          budget: result.budget,
+          records: result.toolCalls,
+          status: 'paused',
+          pending: runState.last?.pending,
+          plan: result.plan,
+          subagents: result.subagents,
+        });
+        assistantMsg.text = `${stepPrefix}${m.copilotMaxSteps()}`;
+        assistantMsg.error = true;
+        return result;
+      }
+
+      clearCheckpoint();
+      savedRun = null;
+      liveRun = null;
+      const rawText = result.content;
+      assistantMsg.text = `${stepPrefix}${rawText}`.trim();
+      assistantMsg.parsedMutations = parseMutationBlocks(rawText);
+      assistantMsg.parsedSequence = parseDnaBlocks(rawText) ?? undefined;
+      return result;
+    } catch (error) {
+      if (runState.last) persist({ ...runState.last, status: 'paused' });
+      throw error;
+    }
+  }
+
+  function noteRunError(err: unknown, assistantMsg: ChatMessage) {
+    const cancelled = err instanceof AiRequestError
+      && err.kind === 'network'
+      && err.message === 'request cancelled';
+    if (cancelled) {
+      assistantMsg.text = assistantMsg.text && assistantMsg.text !== m.copilotThinking()
+        ? `${assistantMsg.text}\n\n_${m.copilotCancelled()}_`
+        : m.copilotCancelled();
+      assistantMsg.error = true;
+      return;
+    }
+    const detail = describeAiError(err);
+    assistantMsg.text = m.copilotRequestError({ msg: detail });
+    assistantMsg.error = true;
+    pushToast('error', m.copilotRequestFailed(), detail);
+  }
+
+  async function resumeRun() {
+    const checkpoint = savedRun;
+    if (!checkpoint || aiState.isGenerating) return;
+    liveRun = { id: checkpoint.id, startedAt: checkpoint.startedAt };
+    // A run that spent its budget gets a fresh segment; a run parked on an
+    // approval keeps the budget it already had.
+    const budget = checkpoint.stepsUsed >= checkpoint.budget
+      ? checkpoint.stepsUsed + aiState.config.agentSteps
+      : checkpoint.budget;
+    generationController = new AbortController();
+    aiState.isGenerating = true;
+    aiState.messages.push({
+      id: Date.now(),
+      role: 'assistant',
+      text: m.copilotResuming(),
+      timestamp: new Date().toLocaleTimeString(),
+    });
+    // Read the proxied message back; mutating the local literal would not
+    // update the reactive copy stored in the chat list.
+    const assistantMsg = aiState.messages[aiState.messages.length - 1];
+    if (checkpoint.plan) assistantMsg.plan = planView(checkpoint.plan, checkpoint.subagents ?? []);
+    scrollToBottom();
+    try {
+      await runAgentSegment({
+        messages: checkpoint.messages,
+        stepsUsed: checkpoint.stepsUsed,
+        budget,
+        resume: true,
+        assistantMsg,
+        initialRecords: checkpoint.records,
+        granted: checkpoint.granted,
+        plan: checkpoint.plan ?? null,
+        subagents: checkpoint.subagents ?? [],
+      });
+    } catch (err) {
+      noteRunError(err, assistantMsg);
+    } finally {
+      generationController = null;
+      agentStatus = '';
+      resolveApproval(false);
+      aiState.isGenerating = false;
+      scrollToBottom();
+    }
+  }
+
+  function discardRun() {
+    clearCheckpoint();
+    savedRun = null;
+    liveRun = null;
+  }
+
+  function resetConversation() {
+    discardRun();
+    sessionGrants.clear();
+    aiState.clearHistory();
   }
 
   async function sendMessage() {
@@ -752,58 +1024,16 @@
 
     try {
       if (aiState.agentEnabled) {
-        await ensureMcpTools();
-        const workspace = buildWorkspaceContext();
-        const activeMcpTools = mcpTools.filter((tool) => workspace.mcpServers.some(
-          (server) => server.id === tool.serverId && server.enabled,
-        ));
-        const tools = buildAgentTools(workspace, activeMcpTools);
-        stepPrefix = '';
-        let rawText = '';
-
-        const result = await runAgentTurn({
-          config,
+        if (savedRun) discardRun();
+        const meta = newCheckpoint(aiState.config.agentSteps, payload.messages);
+        liveRun = { id: meta.id, startedAt: meta.startedAt };
+        await runAgentSegment({
           messages: payload.messages,
-          tools,
-          context: workspace,
-          maxSteps: 6,
-          contextTokens: 8192,
-          reserveTokens: aiState.config.maxTokens,
-          signal: generationController.signal,
-          onStepStart: (step) => {
-            const current = assistantMsg.text;
-            stepPrefix = step > 0 && current && current !== m.copilotThinking()
-              ? `${current}\n\n`
-              : '';
-          },
-          onToken: (_delta, full) => {
-            assistantMsg.text = `${stepPrefix}${full}`;
-            tokenCount += 1;
-            if (tokenCount % 12 === 0) scrollToBottom();
-          },
-          onToolStart: (event) => {
-            assistantMsg.toolNotes = [...(assistantMsg.toolNotes ?? []), toolNote(event)];
-            agentStatus = toolNote(event);
-          },
-          onToolEnd: (event) => {
-            const notes = [...(assistantMsg.toolNotes ?? [])];
-            if (notes.length) notes[notes.length - 1] = toolNote(event, true);
-            assistantMsg.toolNotes = notes;
-            agentStatus = '';
-          },
-          requestApproval,
-          audit: (record) => aiState.recordAudit(record),
+          stepsUsed: 0,
+          budget: aiState.config.agentSteps,
+          resume: false,
+          assistantMsg,
         });
-
-        rawText = result.content;
-        if (!rawText.trim() && result.stoppedReason === 'max-steps') {
-          assistantMsg.text = `${stepPrefix}${m.copilotMaxSteps()}`;
-          assistantMsg.error = true;
-        } else {
-          assistantMsg.text = `${stepPrefix}${rawText}`.trim();
-        }
-        assistantMsg.parsedMutations = parseMutationBlocks(rawText);
-        assistantMsg.parsedSequence = parseDnaBlocks(rawText) ?? undefined;
       } else {
         const rawText = await streamChat(
           config,
@@ -824,20 +1054,7 @@
         assistantMsg.parsedSequence = parseDnaBlocks(rawText) ?? undefined;
       }
     } catch (err) {
-      const cancelled = err instanceof AiRequestError
-        && err.kind === 'network'
-        && err.message === 'request cancelled';
-      if (cancelled) {
-        assistantMsg.text = assistantMsg.text && assistantMsg.text !== m.copilotThinking()
-          ? `${assistantMsg.text}\n\n_${m.copilotCancelled()}_`
-          : m.copilotCancelled();
-        assistantMsg.error = true;
-      } else {
-        const detail = describeAiError(err);
-        assistantMsg.text = m.copilotRequestError({ msg: detail });
-        assistantMsg.error = true;
-        pushToast('error', m.copilotRequestFailed(), detail);
-      }
+      noteRunError(err, assistantMsg);
     } finally {
       generationController = null;
       agentStatus = '';
@@ -926,6 +1143,7 @@
 
   onMount(() => {
     mcpServers = loadMcpServers();
+    savedRun = loadCheckpoint();
     scrollToBottom();
     return () => {
       resolveApproval(false);
@@ -945,7 +1163,7 @@
         <button class="pix-btn-reset header-btn" data-testid="ai-config-toggle" onclick={() => showConfig = !showConfig} title={m.copilotSettings()}>
           <Settings size={13} class={showConfig ? 'active-icon' : ''} />
         </button>
-        <button class="pix-btn-reset header-btn" onclick={() => aiState.clearHistory()} title={m.appReset()}>
+        <button class="pix-btn-reset header-btn" onclick={resetConversation} title={m.appReset()}>
           <RotateCcw size={13} />
         </button>
         <button class="pix-btn-reset header-close" onclick={closeCopilot}>
@@ -997,6 +1215,36 @@
         <div class="form-group">
           <label for="temperature-input">{m.aiTemperature()}</label>
           <input id="temperature-input" class="pix-input" type="number" min="0" max="2" step="0.1" bind:value={aiState.config.temperature} />
+        </div>
+        <div class="form-group">
+          <label for="agent-steps-input">{m.aiStepBudget()}</label>
+          <input
+            id="agent-steps-input"
+            class="pix-input"
+            type="number"
+            min="1"
+            max="50"
+            step="1"
+            bind:value={aiState.config.agentSteps}
+            onchange={() => {
+              aiState.config.agentSteps = Math.max(
+                1,
+                Math.min(50, Math.round(Number(aiState.config.agentSteps) || 12)),
+              );
+            }}
+          />
+          <div class="config-hint">{m.aiStepBudgetHint()}</div>
+        </div>
+        <div class="form-group">
+          <label class="agent-toggle" title={m.aiPlanningHint()}>
+            <input
+              type="checkbox"
+              data-testid="ai-planning-enabled"
+              bind:checked={aiState.config.agentPlanning}
+            />
+            <span><Activity size={12} /> {m.aiPlanningEnable()}</span>
+          </label>
+          <div class="config-hint">{m.aiPlanningHint()}</div>
         </div>
         <div class="form-group">
           <label for="prompt-input">{m.aiSystemPrompt()}</label>
@@ -1196,6 +1444,27 @@
                     {/each}
                   </div>
                 {/if}
+                {#if msg.plan}
+                  <div class="ai-plan" data-testid="ai-plan">
+                    <div class="ai-plan-head"><Activity size={10} /> {m.aiPlanTitle()}</div>
+                    {#if msg.plan.steps.length === 0}
+                      <div class="ai-plan-summary">{m.aiPlanning()}</div>
+                    {:else}
+                      {#if msg.plan.summary}
+                        <div class="ai-plan-summary">{msg.plan.summary}</div>
+                      {/if}
+                      <ol class="ai-plan-steps">
+                        {#each msg.plan.steps as step (step.id)}
+                          <li class="ai-plan-step {step.status}" data-testid="ai-plan-step">
+                            <span class="ai-plan-dot"></span>
+                            <span class="ai-plan-title">{step.title}</span>
+                            <span class="ai-plan-status">{planStatusLabel(step.status)}</span>
+                          </li>
+                        {/each}
+                      </ol>
+                    {/if}
+                  </div>
+                {/if}
                 <div class="markdown-body" style="word-break: break-word;">
                   {@html renderMarkdown(msg.text)}
                 </div>
@@ -1244,6 +1513,24 @@
 
       <!-- Input area -->
       <footer class="ai-input-area">
+        {#if savedRun && !aiState.isGenerating}
+          <div class="run-resume" data-testid="ai-run-banner">
+            <div class="run-resume-text">
+              <RotateCcw size={11} />
+              <span>
+                {#if savedRun.status === 'awaiting-approval'}
+                  {m.aiRunAwaiting()}
+                {:else}
+                  {m.aiRunPaused({ used: savedRun.stepsUsed, budget: savedRun.budget })}
+                {/if}
+              </span>
+            </div>
+            <div class="run-resume-actions">
+              <button class="pix-btn-reset run-btn" data-testid="ai-run-discard" onclick={discardRun}>{m.aiRunDiscard()}</button>
+              <button class="pix-btn-reset run-btn resume" data-testid="ai-run-resume" onclick={resumeRun}>{m.aiRunResume()}</button>
+            </div>
+          </div>
+        {/if}
         {#if agentStatus}
           <div class="agent-status"><RefreshCw size={10} class="spin" /> {agentStatus}</div>
         {/if}
@@ -1725,6 +2012,9 @@
             <button class="pix-btn-reset action-btn reject-btn" data-testid="ai-reject" onclick={() => resolveApproval(false)}>
               <X size={12} /> {m.aiApprovalReject()}
             </button>
+            <button class="pix-btn-reset action-btn session-btn" data-testid="ai-approve-session" onclick={() => resolveApproval('session')}>
+              <ShieldCheck size={12} /> {m.aiApprovalSession()}
+            </button>
             <button class="pix-btn-reset action-btn approve-btn" data-testid="ai-approve" onclick={() => resolveApproval(true)}>
               <Play size={12} /> {m.aiApprovalApprove()}
             </button>
@@ -2021,6 +2311,53 @@
     background: var(--pix-bg-1);
     padding: 1px 4px;
   }
+  .ai-plan {
+    border: 1px solid var(--pix-border);
+    background: var(--pix-bg-1);
+    padding: 5px 7px;
+    margin-bottom: 6px;
+  }
+  .ai-plan-head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 8.5px;
+    font-weight: bold;
+    color: var(--pix-accent-2);
+    margin-bottom: 3px;
+  }
+  .ai-plan-summary {
+    font-size: 9px;
+    color: var(--pix-fg-dim);
+    margin-bottom: 3px;
+  }
+  .ai-plan-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .ai-plan-step {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 9px;
+  }
+  .ai-plan-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--pix-fg-dim);
+    flex: none;
+  }
+  .ai-plan-step.running .ai-plan-dot { background: var(--pix-accent-2); }
+  .ai-plan-step.done .ai-plan-dot { background: var(--pix-green); }
+  .ai-plan-step.failed .ai-plan-dot { background: var(--pix-red); }
+  .ai-plan-title { flex: 1; color: var(--pix-fg); }
+  .ai-plan-status { color: var(--pix-fg-dim); font-size: 8px; text-transform: uppercase; }
+
   .agent-status {
     display: flex;
     align-items: center;
@@ -2082,7 +2419,29 @@
     justify-content: flex-end;
     gap: 6px;
   }
+  .run-resume {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 1px dashed var(--pix-border-hi);
+    background: rgba(226, 180, 72, 0.06);
+    font-size: 10px;
+    color: var(--pix-fg-dim);
+  }
+  .run-resume-text { display: flex; align-items: center; gap: 6px; }
+  .run-resume-actions { display: flex; gap: 6px; }
+  .run-btn {
+    padding: 2px 8px;
+    border: 1px solid var(--pix-border);
+    color: var(--pix-fg-dim);
+    font-size: 10px;
+  }
+  .run-btn.resume { border-color: var(--pix-accent-2); color: var(--pix-accent-2); }
+  .config-hint { margin-top: 3px; font-size: 9.5px; color: var(--pix-fg-dim); }
   .approve-btn { border-color: var(--pix-green); color: var(--pix-green); }
+  .session-btn { border-color: var(--pix-accent-2); color: var(--pix-accent-2); }
   .reject-btn { border-color: var(--pix-red); color: var(--pix-red); }
 
   /* Chat Messages */

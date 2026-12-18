@@ -181,6 +181,80 @@ describe('AI Copilot', () => {
     expect(text).toContain('apply_dna_sequence');
   });
 
+  it('plans independent steps and runs them as sub-agents', async () => {
+    await configureCopilot(true);
+    await openCopilot();
+    await sendPrompt(
+      'E2E-PLAN please inspect the current protein length and the current gene GC content '
+      + 'independently, then combine both findings into one answer for me.',
+    );
+
+    await waitForAssistantText('E2E plan complete.');
+    const steps = await $$('[data-testid="ai-plan-step"]');
+    expect(steps.length).toBe(2);
+    const labels = await browser.execute(() =>
+      Array.from(document.querySelectorAll('[data-testid="ai-plan-step"]'))
+        .map((step) => step.textContent ?? '')
+        .join('\n'),
+    );
+    expect(labels).toContain('Protein');
+    expect(labels).toContain('Gene');
+    expect(labels.toLowerCase()).toContain('done');
+
+    const requests = await mockRequests();
+    expect(requests.some((request) => request.messages.some(
+      (message) => message.role === 'user' && message.content.includes('[subagent findings'),
+    ))).toBe(true);
+  });
+
+  it('reuses a session grant so a second write runs without another prompt', async () => {
+    await configureCopilot(true);
+    await goNav('gene');
+    await expectTestId('gene-workbench');
+    await openCopilot();
+    await sendPrompt('E2E-SESSION');
+
+    await expectTestId('ai-approval');
+    await clickTestId('ai-approve-session');
+
+    await waitForAssistantText('E2E session writes complete.');
+    const noteText = await browser.execute(() =>
+      Array.from(document.querySelectorAll('[data-testid="ai-tool-note"]'))
+        .map((note) => note.textContent ?? '')
+        .join('\n'),
+    );
+    expect(noteText.match(/apply_dna_sequence · ok/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+    expect(await $('[data-testid="ai-approval"]').isExisting()).toBe(false);
+  });
+
+  it('offers to resume an interrupted run from its checkpoint', async () => {
+    await configureCopilot(true);
+    await browser.execute(() => {
+      localStorage.setItem('spice_ai_run_v1', JSON.stringify({
+        version: 1,
+        id: 'e2e-resume',
+        startedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        status: 'paused',
+        stepsUsed: 3,
+        budget: 3,
+        messages: [{ role: 'user', content: 'E2E-RESUME' }],
+        records: [],
+        granted: [],
+      }));
+    });
+    await reloadApp();
+    await openCopilot();
+    await expectTestId('ai-run-banner');
+    await clickTestId('ai-run-resume');
+
+    await waitForAssistantText('E2E streamed reply: Copilot transport is working.');
+    await browser.waitUntil(
+      async () => !(await $('[data-testid="ai-run-banner"]').isExisting()),
+      { timeout: 10000, timeoutMsg: 'resume banner was not cleared' },
+    );
+  });
+
   it('lists the built-in SPD MCP server and explains a missing token', async () => {
     await openCopilot();
     await clickTestId('ai-config-toggle');
