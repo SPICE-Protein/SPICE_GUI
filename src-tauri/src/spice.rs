@@ -63,6 +63,8 @@ pub struct AppState {
     pub gelgenie: crate::gelgenie::GelGenieState,
     /// Set to abort a running stability scan.
     pub cancel: Arc<AtomicBool>,
+    /// Persistent SPICE Engine Command System session (plot/watch/vars state).
+    pub command_session: Arc<Mutex<spice_engine::command::CommandSession>>,
 }
 
 impl AppState {
@@ -77,6 +79,7 @@ impl AppState {
             onnx: crate::onnx::OnnxState::new(),
             gelgenie: crate::gelgenie::GelGenieState::new(),
             cancel: Arc::new(AtomicBool::new(false)),
+            command_session: Arc::new(Mutex::new(spice_engine::command::CommandSession::default())),
         }
     }
 }
@@ -714,6 +717,52 @@ fn t_kin(eng: &SpiceEngine) -> f64 {
 // ---------------------------------------------------------------------------
 // Commands
 // ---------------------------------------------------------------------------
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct EngineCommandOut {
+    pub report: serde_json::Value,
+    pub coords: Option<Vec<f32>>,
+    pub seq: Option<String>,
+    pub engine_ready: bool,
+}
+
+/// Parse and execute one SPICE Engine Command System line against the active
+/// engine. The command session is persistent, so `let`, `plot`, and `watch`
+/// settings survive between calls.
+#[tauri::command]
+pub async fn engine_command(
+    state: tauri::State<'_, AppState>,
+    line: String,
+) -> Result<EngineCommandOut, String> {
+    let engine = state.engine.clone();
+    let session = state.command_session.clone();
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut engine_guard = engine.lock().unwrap();
+        let eng = engine_guard
+            .as_mut()
+            .ok_or_else(|| "i18n:beErrEngineNotBuiltBuildFirst".to_string())?;
+        let mut session_guard = session.lock().unwrap();
+        let report = session_guard.execute_line(eng, &line)?;
+        let coords = coords_ca(eng);
+        let seq = Some(eng.topology.sequence.clone());
+        Ok(EngineCommandOut {
+            report: report.to_json(),
+            coords: Some(coords),
+            seq,
+            engine_ready: true,
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Return Engine Command System completions for the current command line.
+#[tauri::command]
+pub fn engine_command_complete(prefix: String) -> Vec<String> {
+    spice_engine::command::complete_command(&prefix)
+}
 
 pub fn map_protonation_variant(s: &str) -> Option<na_seq::AminoAcidProtenationVariant> {
     match s.to_uppercase().as_str() {
@@ -1476,8 +1525,6 @@ pub async fn engine_build_mutant(
     let engine = state.engine.clone();
     let ca_state = state.ca_coords.clone();
     let seq_state = state.seq.clone();
-    let env_state = state.build_env.clone();
-
     tauri::async_runtime::spawn_blocking(move || {
         let mut eng_lock = engine.lock().unwrap();
         let parent = match eng_lock.as_ref() {

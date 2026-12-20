@@ -229,6 +229,25 @@ export const backend = {
       () => demoBuild(seq, env)
     );
   },
+  async command(line: string): Promise<Result<import('./types').EngineCommandOut>> {
+    return guarded(
+      () => invoke<import('./types').EngineCommandOut>('engine_command', { line }),
+      () => ({
+        report: { logs: [`[browser] Engine Command System unavailable: ${line}`] },
+        coords: null,
+        seq: null,
+        engineReady: false
+      })
+    );
+  },
+  async completeCommand(prefix: string): Promise<string[]> {
+    if (!isTauri()) return [];
+    try {
+      return await invoke<string[]>('engine_command_complete', { prefix });
+    } catch {
+      return [];
+    }
+  },
   async step(nSteps: number, bias: boolean, action: number[] | null, dT = 0, dPh = 0): Promise<Result<StepOut>> {
     return guarded(
       () => invoke<StepOut>('engine_step', {

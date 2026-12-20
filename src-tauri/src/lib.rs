@@ -76,6 +76,8 @@ pub fn run() {
             spice::set_model_path,
             // SPICE engine
             spice::engine_build,
+            spice::engine_command,
+            spice::engine_command_complete,
             spice::engine_build_mutant,
             spice::engine_add_distance_restraint,
             spice::engine_step,

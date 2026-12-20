@@ -17,6 +17,7 @@
   import TraceChart from '$lib/ui/TraceChart.svelte';
   import MetricBar from '$lib/ui/MetricBar.svelte';
   import Toaster from '$lib/ui/Toaster.svelte';
+  import EngineCommandPanel from '$lib/ui/EngineCommandPanel.svelte';
   import { notify, pushToast } from '$lib/ui/toast.svelte.ts';
   import * as m from '$lib/paraglide/messages.js';
   import { localizeInline } from '$lib/i18nMsg';
@@ -304,6 +305,7 @@
   });
 
   let built: BuildOut | null = $state(null);
+  let commandCoords = $state<number[] | null>(null);
   let buildDemo = $state(false);
   let buildError: string | null = $state(null);
   let buildBusy = $state(false);
@@ -502,11 +504,11 @@ Variant_M5,I32L + L45M + L50M`);
   });
 
   const viewerData = $derived.by(() => {
-    // Toggle between Head B' (mutated Ca) and Head A / latest MD coordinates.
+    // Toggle between Head B' (mutated Ca) and the latest Engine/MD coordinates.
     // An imported PDB renders through Mol*'s own parser until there are coords.
     const coords = viewMutant && folded
       ? folded.coordsMut
-      : (stepOut?.coords ?? built?.coords ?? folded?.coords);
+      : (commandCoords ?? stepOut?.coords ?? built?.coords ?? folded?.coords);
     if (coords && coords.length) return { seq: cleanSeq(seq), coords };
     return null;
   });
@@ -760,10 +762,28 @@ Variant_M5,I32L + L45M + L50M`);
   }
 
   // ---------------- actions ----------------
+  function applyCommandResult(result: import('$lib/backend/types').EngineCommandOut) {
+    if (result.coords?.length && result.seq) {
+      commandCoords = result.coords;
+      built = {
+        length: result.seq.length,
+        seq: result.seq,
+        coords: result.coords,
+        stepCount: stepOut?.stepCount ?? 0,
+        env,
+        buildMs: 0,
+        note: 'Command System result'
+      };
+    }
+    for (const message of result.report.logs ?? []) pushLog(`[Engine] ${message}`);
+    if (result.report.stepsExecuted) tab = 'md';
+  }
+
   function pickExample(id: string) {
     const ex = EXAMPLE_SEQS.find((e) => e.id === id);
     if (ex) {
       seq = ex.seq;
+      commandCoords = null;
       pdbText = null;
       folded = null;
       built = null;
@@ -838,6 +858,7 @@ Variant_M5,I32L + L45M + L50M`);
   }
 
   async function doBuild() {
+    commandCoords = null;
     const v = validateSeq(seq);
     if (v) { buildError = v; return; }
     buildBusy = true;
@@ -963,6 +984,7 @@ Variant_M5,I32L + L45M + L50M`);
 
   async function doStep() {
     if (mdBusy) return;
+    commandCoords = null;
     mdBusy = true;
     stepError = null;
     const action = bias ? Array.from({ length: 16 }, () => (Math.random() * 2 - 1) * biasForce) : null;
@@ -1705,6 +1727,7 @@ Variant_M5,I32L + L45M + L50M`);
   });
 
   function resetAll() {
+    commandCoords = null;
     pdbText = null;
     folded = null;
     built = null;
@@ -2013,6 +2036,8 @@ Variant_M5,I32L + L45M + L50M`);
           {#snippet children()}<Play size={14} /> {mdBusy ? m.stepping() : m.stepBtn()}{/snippet}
         </Button>
       </Card>
+
+      <EngineCommandPanel onResult={applyCommandResult} />
 
       <Card {...ui} padding="10px">
         <div class="pix-title">{m.activityLog()}</div>

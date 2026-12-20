@@ -4431,7 +4431,7 @@ version = "0.7.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "680998035259dcfcafe653688bf2aa6d3e2dc05e98be6ab46afb089dc84f1df8"
 dependencies = [
- "proc-macro-crate 3.5.0",
+ "proc-macro-crate 2.0.2",
  "proc-macro2 1.0.107",
  "quote 1.0.47",
  "syn 2.0.119",
@@ -5839,15 +5839,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "safe_arch"
-version = "1.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "42c6efa15875e6ecb39ca61fb0b0c1a40b84fac5a5ffe71eef7d1000c8eb3f5f"
-dependencies = [
- "bytemuck",
-]
-
-[[package]]
 name = "safetensors"
 version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6285,7 +6276,7 @@ dependencies = [
  "approx",
  "num-complex",
  "num-traits",
- "wide 1.7.1",
+ "wide 1.8.0",
 ]
 
 [[package]]
@@ -6399,8 +6390,8 @@ dependencies = [
 
 [[package]]
 name = "spice_engine"
-version = "1.3.11"
-source = "git+https://github.com/SPICE-Protein/spice_engine.git#b387edc4b4350ee41c0b7657c6ac5f2047c36201"
+version = "1.4.1"
+source = "git+https://github.com/SPICE-Protein/spice_engine.git?rev=2ad0ec3e5a49ab9f631eff3e254b341efdc57533#2ad0ec3e5a49ab9f631eff3e254b341efdc57533"
 dependencies = [
  "bincode 2.0.1",
  "bio_apis",
@@ -6422,12 +6413,12 @@ dependencies = [
  "rustfft",
  "serde",
  "serde_json",
- "wide 0.7.33",
+ "wide 1.8.0",
 ]
 
 [[package]]
 name = "spice_gui"
-version = "0.10.1"
+version = "0.10.2"
 dependencies = [
  "anofox-ml-cluster",
  "anofox-ml-core",
@@ -8058,17 +8049,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0ce5da8ecb62bcd8ec8b7ea19f69a51275e91299be594ea5cc6ef7819e16cd03"
 dependencies = [
  "bytemuck",
- "safe_arch 0.7.4",
+ "safe_arch",
 ]
 
 [[package]]
 name = "wide"
-version = "1.7.1"
+version = "1.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d920ac99c3c8edce110cb8d07dbb324d6d026011dce85b1e9355b70f0adacc4f"
+checksum = "bbd369bff78f02972ae98b7c4f78e737b626266f55d779fb1e40e91babb72a09"
 dependencies = [
  "bytemuck",
- "safe_arch 1.2.0",
 ]
 
 [[package]]

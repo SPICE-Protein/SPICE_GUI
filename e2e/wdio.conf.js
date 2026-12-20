@@ -214,7 +214,7 @@ export const config = {
         // Bound startup and per-command waits: a broken build should fail in
         // under a minute instead of appearing to hang for several.
         startTimeout: 60000,
-        commandTimeout: 60000,
+        commandTimeout: Number(process.env.SPICE_E2E_COMMAND_TIMEOUT || 60000),
       },
     ],
   ],
@@ -234,7 +234,7 @@ export const config = {
   waitforTimeout: 15000,
   // One retry against a shorter budget still covers a transient WebView hiccup,
   // but cannot turn into a multi-minute silence when the session is dead.
-  connectionRetryTimeout: 60000,
+  connectionRetryTimeout: Number(process.env.SPICE_E2E_CONNECTION_RETRY_TIMEOUT || 60000),
   connectionRetryCount: 1,
   framework: 'mocha',
   mochaOpts: {

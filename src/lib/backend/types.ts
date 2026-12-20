@@ -205,6 +205,30 @@ export interface DownloadProgress {
   stage: string;
 }
 
+export interface EngineCommandReport {
+  logs: string[];
+  metrics?: Record<string, unknown> | null;
+  plotMetrics?: string[];
+  watchMetrics?: string[];
+  plotWindow?: number;
+  stepsExecuted?: number;
+  dockPoses?: {
+    rank: number;
+    affinity: number;
+    inter: number;
+    intra: number;
+    cnnScore?: number | null;
+    cnnAffinity?: number | null;
+  }[] | null;
+}
+
+export interface EngineCommandOut {
+  report: EngineCommandReport;
+  coords: number[] | null;
+  seq: string | null;
+  engineReady: boolean;
+}
+
 export const METRIC_THRESHOLDS = {
   m1: 1e5,
   m2: 0.15,
