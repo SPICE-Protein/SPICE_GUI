@@ -13,6 +13,7 @@
 - **Workspaces**
 - [Gene Editor](/gene-editor.md)
 - [Protein Workstation](/protein-workstation.md)
+- [SPICE Engine commands](/engine-command-system.md)
 - [Project Hub](/project-hub.md)
 - [Lab Operations](/lab-operations.md)
 - [Document Server](/document-server.md)

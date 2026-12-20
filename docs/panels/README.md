@@ -92,4 +92,5 @@ The right-hand pane switches between five work panes; each has a page.
 
 - [Gene Editor](../gene-editor.md) — the workspace these panels belong to.
 - [Protein Workstation](../protein-workstation.md) — folding, simulation, and mutation context.
+- [SPICE Engine Command System](../engine-command-system.md) — native command bar, measurements, and docking commands.
 - [Lua Scripting](../scripting.md) — scripted access to the same document state.

@@ -14,6 +14,7 @@ The page has three resizable columns and a top menu bar. The five right-hand pan
 
 - **Model settings** — example selector, sequence box, residue count, pH/temperature/ionic-strength sliders, structure import, **Fold**, and the optional SPD panel.
 - **SPICE Engine settings** — **Verify**, **Steps**, **Bias force**, **Equilibrate**, **ΔT**, **ΔpH**, and **Step MD**.
+- **SPICE Engine Command System** — a native command bar for status, measurements, runtime controls, pockets, and docking. See the [Engine Command System reference](engine-command-system.md).
 - **Activity log** — a timestamped record of imports, builds, steps, scans, exports, and errors. The log is not saved across restarts.
 
 **Centre column** is the Mol* viewer. A **SPICE Quick Start Guide** overlay appears on first load; dismiss it when you no longer need it. The status line at the bottom-left reports what is displayed: `Showing: full structure (PDB)` after a structure import, `Showing: Cα trace (129 aa)` after a fold, or `Waiting for fold / build` when the viewer is empty.
@@ -132,7 +133,7 @@ Build progress and errors appear in the activity log. If the build fails, the me
 4. Set **ΔT** and **ΔpH** if you want to change the environment before the batch.
 5. Click **Step MD**. Repeat for more batches.
 
-The app accumulates the step count, time, kinetic temperature, and milliseconds per step. A red **clamp** count means the engine had to constrain coordinates; investigate before interpreting the run as stable.
+The app accumulates the step count, time, kinetic temperature, and milliseconds per step. A red **clamp** count means the engine had to constrain coordinates; investigate before interpreting the run as stable. The command bar can query the same active engine with commands such as `status`, `measure rg temp`, and `step 20`; it does not replace the MD pane's plots and metric refresh.
 
 ### 4.3 Read the MD result
 
@@ -157,7 +158,29 @@ If a step crashes, the metric bars can show zero because the metrics object is a
 6. Check the energy trace for a flat or steadily falling line rather than a spike.
 7. Only then increase the batch size or run a temperature/pH scan.
 
-## 5. Molecular Pocket
+## 5. Engine commands and docking
+
+The **SPICE Engine Command System** appears below **SPICE Engine settings** after the protein page loads. Build the engine before using it. The panel supports Tab completion and command history, and it reports errors from the native backend directly.
+
+Examples:
+
+```text
+status
+measure rg temp
+step 20
+pockets spacing=1.0 top=3
+dock ligand.pdbqt pocket=1 scoring=vinardo poses=9
+```
+
+Protein-protein docking uses the loaded engine structure as the receptor and a local partner mmCIF as the ligand:
+
+```text
+dock_ppi /absolute/path/partner.cif chain=B rotations=10000 clusters=30 refine=20 zoom=0 adaptive_sampling=false rec_anm_modes=0 max_conformers=1
+```
+
+Use the [SPICE Engine Command System reference](engine-command-system.md) for the full command surface, file-path rules, PPI options, and limitations. Long docking searches can occupy the native worker for several minutes; use a small rotation budget and `adaptive_sampling=false` for a bounded smoke test.
+
+## 6. Molecular Pocket
 
 The **Molecular Pocket** tab reports cavities computed from the physical engine.
 
@@ -171,7 +194,7 @@ In the current build, pocket information is textual. The viewer does not draw a 
 
 If the engine is built but no pocket is computed, a fallback panel shows **Pocket Retention Q_pocket** and a hard-coded active-site residue range. Treat that fallback as a sequence heuristic, not a physical pocket calculation.
 
-## 6. Stability phase scan
+## 7. Stability phase scan
 
 The **Phase** tab maps stability over a temperature × pH grid.
 
@@ -193,7 +216,7 @@ When at least six points exist, the app fits a **Thermodynamic cooperative-colla
 
 The fit is a quadratic classification of the discrete stable/crash labels, not a measured free-energy surface. Use it to choose follow-up conditions, and report the raw grid alongside the fit.
 
-## 7. Mutation design
+## 8. Mutation design
 
 Open **Mutation** after a fold. The tab contains four related tools.
 
@@ -224,7 +247,7 @@ Toggle **View mutant Cα** to replace the viewer structure with the Head B′ de
 
 **Export mutant mmCIF** writes a Cα-only mmCIF with the mutant coordinates and the same `_spice` metadata block as the reference fold. It is suitable for visualization and method development, not for all-atom modelling.
 
-## 8. High-throughput screening
+## 9. High-throughput screening
 
 The **HT Screening** tab evaluates a CSV library with local biophysical descriptors.
 
@@ -240,7 +263,7 @@ The score combines net charge, GRAVY, Chou–Fasman helix propensity, disorder f
 
 Invalid mutation tokens and wild-type mismatches are ignored. If nothing parses, the app reports `No valid variant rows were parsed. Please check the CSV format`.
 
-## 9. Viewer and export
+## 10. Viewer and export
 
 ### 9.1 Viewer controls
 
@@ -269,7 +292,7 @@ Use **FILE → Export SPICE Status (.spicep)**, or the Fold-card export button (
 
 Open a `.spicep` with **FILE → Open Sequence/Structure File...**. The app restores the sequence, environment, coordinates, last MD state, metrics, and landscape, but not the distogram, contact map, mutation probabilities, or Head C offset. If a project document is active, loading a standalone `.spicep` detaches it; the toast warns that further edits will not be written back.
 
-## 10. Project and SPD integration
+## 11. Project and SPD integration
 
 When the page is opened from a project document, a banner shows `{project} › {document}` with **Save to Project (Ctrl+S)** and **Back to Project Hub**. While the document is active, edits to sequence, environment, fold, build, MD, and landscape write back to the in-memory project. The `.spiceproj` file itself is only written by Save or Save As in the Project Hub.
 
@@ -277,7 +300,7 @@ The left-panel **SPD** section can batch-query existing folds and publish a fold
 
 Re-publishing under the same protein records a mutation lineage: the new sequence is sent with the previous sequence as its parent plus the residue substitutions between them, so SPD's sequence tree grows a branch instead of adding another unrelated root. A length change (insertion or deletion) is still published, but without a parent claim because SPD records substitutions. The fold inspector shows what SPD holds against the record — relations, lineage, wet-lab validations, observed structures, MD verifications, stability scans, pocket analyses, and assessments — with empty sections when nothing is filed yet.
 
-## 11. Worked example: lysozyme sanity check
+## 12. Worked example: lysozyme sanity check
 
 1. Select **Lysozyme 2LYZ (129 aa)** or fetch `2LYZ` with **RCSB**.
 2. Leave pH at 7.0, temperature at 310 K, and ionic strength at 0.
@@ -290,7 +313,7 @@ Re-publishing under the same protein records a mutation lineage: the new sequenc
 9. Export a `.spicep` package and, if the figure is for a presentation, **Export PNG (paper)**.
 10. Capture the protein document into a project and write the interpretation in the journal page.
 
-## 12. Current limitations
+## 13. Current limitations
 
 These limitations are visible in the current build and should be recorded alongside any result:
 

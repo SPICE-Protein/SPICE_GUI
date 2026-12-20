@@ -12,7 +12,7 @@ SPICE GUI is a desktop workbench for gene editing, protein work, and bench analy
 ## Workspaces
 
 - [Gene Editor](gene-editor.md) — maps, sequence editing, features, restriction enzymes, primers, PCR, cloning, CRISPR, analysis panels, QC, history, and ELN notes.
-- [Protein Workstation](protein-workstation.md) — folding, structure import, MD verification, pockets, phase scans, mutation design, high-throughput screening, and export.
+- [Protein Workstation](protein-workstation.md) — folding, structure import, MD verification, pockets, phase scans, mutation design, high-throughput screening, Engine commands, and export.
 - [Project Hub](project-hub.md) — projects, embedded documents, journal pages, Presenter, ELN signing, attachments, and backups.
 - [Lab Operations](lab-operations.md) — inventory registry for strains, plasmids, primers, reagents, and samples; protocol templates, runs, and run sheets.
 - [Document Server](document-server.md) — connect to a lab SGDS server, browse shared files, take edit locks, restore versions, discuss in threads, and work its task boards.
@@ -36,6 +36,7 @@ SPICE GUI is a desktop workbench for gene editing, protein work, and bench analy
 ## Reference
 
 - [Panel reference](panels/README.md) — one page per Gene Editor panel and Protein Workstation pane, with screenshots.
+- [SPICE Engine Command System](engine-command-system.md) — native command bar, measurements, MD controls, small-molecule docking, and protein-protein docking.
 - [Data and safety](data-and-safety.md) — where data lives, which features use the network, credentials, ELN signature limits, and backups.
 - [Troubleshooting](troubleshooting.md) — models, detection, exports, projects, ELN, SPD, AI, performance, and reporting a problem.
 - [Project README](https://github.com/SPICE-Protein/SPICE_GUI#readme) — architecture, development, and build instructions.

@@ -16,6 +16,8 @@ Five metric bars show potential fluctuation (m1), radius-of-gyration drift (m2),
 
 The layers button in the tab header pins a compact monitor below the pane, repeating the last step, temperature, potential energy, and metric values while you work in other tabs. The pin state is remembered between visits.
 
+The Protein Workstation also includes the **SPICE Engine Command System** below the left-hand Engine settings card. It operates on the same active native engine. Use `status`, `measure rg temp`, or `step 20` for direct command output; use the MD pane when you need the charts, metric bars, and pinned monitor to refresh together.
+
 ## How to use
 
 1. Fold a sequence or import a PDB structure, then click **Verify** in **SPICE Engine settings**; this builds the engine and runs one step.
@@ -25,7 +27,8 @@ The layers button in the tab header pins a compact monitor below the pane, repea
 5. Click **Step MD** in **SPICE Engine settings** (or **Modeling → Run Full-Atom Thermal MD Simulation**).
 6. Read the status block, energy trace, landscape, and metric bars.
 7. Click the layers button in the tab header to pin the biophysics monitor.
-8. Export via **File → Export SPICE Status (.spicep)** to keep the step history, landscape points, and metrics; an attached project document also receives the payload automatically.
+8. Optionally use the [Engine Command System](../../engine-command-system.md) for direct measurements or docking commands.
+9. Export via **File → Export SPICE Status (.spicep)** to keep the step history, landscape points, and metrics; an attached project document also receives the payload automatically.
 
 ## Inputs and results
 
@@ -38,6 +41,7 @@ The layers button in the tab header pins a compact monitor below the pane, repea
 | ΔT, ΔpH | Per-call shift applied inside the engine before stepping. |
 | Build Full-Atom Engine | Builds the engine from the current fold coordinates; shown in the empty pane. |
 | Step MD | Advances the engine and refreshes every field in this pane. |
+| Engine Command System | Runs native commands against the same active engine; its command history and session settings are not included in `.spicep`. |
 | Steps | Cumulative step count reported by the engine. |
 | Time | Simulated picoseconds accumulated by the engine. |
 | t_kin | Kinetic temperature in kelvin, highlighted when it differs from the slider by more than 25 K. |
